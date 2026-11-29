@@ -372,9 +372,11 @@ function buildWorld() {
   const sc = G.sun.shadow.camera; sc.left = -30; sc.right = 30; sc.top = 30; sc.bottom = -30; sc.near = 1; sc.far = 140; G.sun.shadow.bias = -0.0008;
   S.add(G.sun); S.add(G.sun.target);
   // ground: checker grass texture
+  const palette = G.mapChoice === 'desert' ? { sky: 0xd7b27c, ground: '#c49b61', alt: '#b88b53', flecks: ['#d8b77e', '#a87945'] } : G.mapChoice === 'cyber' ? { sky: 0x25365a, ground: '#34445e', alt: '#29364f', flecks: ['#35e7ff', '#7d56c2'] } : { sky: 0x8fd6ff, ground: '#5fbf3f', alt: '#58b53a', flecks: ['#6ccc48', '#4fa833'] };
+  G.scene.background = new THREE.Color(palette.sky); G.scene.fog.color.set(palette.sky);
   const gtex = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#5fbf3f'; g.fillRect(0, 0, w, h); g.fillStyle = '#58b53a'; g.fillRect(0, 0, w / 2, h / 2); g.fillRect(w / 2, h / 2, w / 2, h / 2);
-    for (let i = 0; i < 260; i++) { g.fillStyle = Math.random() < 0.5 ? '#6ccc48' : '#4fa833'; g.fillRect(Math.random() * w, Math.random() * h, 3, 6); }
+    g.fillStyle = palette.ground; g.fillRect(0, 0, w, h); g.fillStyle = palette.alt; g.fillRect(0, 0, w / 2, h / 2); g.fillRect(w / 2, h / 2, w / 2, h / 2);
+    for (let i = 0; i < 260; i++) { g.fillStyle = Math.random() < 0.5 ? palette.flecks[0] : palette.flecks[1]; g.fillRect(Math.random() * w, Math.random() * h, 3, 6); }
   });
   gtex.wrapS = gtex.wrapT = THREE.RepeatWrapping; gtex.repeat.set(MAP_R, MAP_R); gtex.magFilter = THREE.NearestFilter;
   G.ground = new THREE.Mesh(new THREE.PlaneGeometry(MAP_R * 2 + 40, MAP_R * 2 + 40), new THREE.MeshLambertMaterial({ map: gtex }));
@@ -478,6 +480,7 @@ function canPlace(type, cx, cz) {
   return { ok: true };
 }
 function placeStructure(type, cx, cz, rot, free) {
+  if (G.modeChoice === 'nowalls' && type === 'wall') { toast('No-Walls challenge: walls are disabled', 'warn'); G.sound.play('deny'); return null; }
   const chk = canPlace(type, cx, cz); if (!chk.ok) { toast(chk.why, 'warn'); G.sound.play('deny'); return null; }
   if (!free && type !== 'stash' && !pay(BUILD[type].cost)) return null;
   const s = { type, cx, cz, x: cellCenter(cx), z: cellCenter(cz), tier: 1, rot: rot || 0, hp: BUILD[type].hp[1], max: BUILD[type].hp[1], cd: rand(0, 0.5), t: 0 };
@@ -855,9 +858,9 @@ function updatePops(dt) {
 function waveCount(w) { return Math.round(5 + w * 3.2); }
 function waveMix(w) { const m = ['walker', 'walker', 'walker']; if (w >= 2) m.push('sprinter', 'sprinter'); if (w >= 3) m.push('phantom'); if (w >= 4) m.push('tank'); if (w >= 6) m.push('acid'); if (w >= 8) m.push('riot'); if (w >= 12) m.push('teleporter'); if (w >= 15) m.push('glitch', 'glitch'); if (w >= 20) m.push('glitch', 'tank', 'acid'); if (w >= 25) m.push('riot', 'teleporter'); return m; }
 function startNight() {
-  const R = G.run; R.phase = 'night'; R.timer = NIGHT_LEN; R.wave++;
+  const R = G.run; R.phase = 'night'; R.timer = G.modeChoice === 'fastnight' ? Math.round(NIGHT_LEN * 0.65) : NIGHT_LEN; R.wave++;
   G.spawnQ = waveCount(R.wave); G.spawnT = 1;
-  const b = bossFor(R.wave);
+  const b = G.modeChoice === 'bossrush' ? (R.wave % 3 === 1 ? 'rizzler' : R.wave % 3 === 2 ? 'acidking' : 'telelord') : bossFor(R.wave);
   banner(`WAVE ${R.wave} INCOMING!`, b ? `⚠️ BOSS: ${ZOMBIES[b].name}` : `${G.spawnQ} zombies are coming for your Gold Stash`, 'night', 3.5);
   G.sound.play(b ? 'boss' : 'night'); G.pad.rumble(0.5, 300);
   if (b) { const a = Math.random() * Math.PI * 2; spawnZombie(b, Math.cos(a) * (MAP_R - 2), Math.sin(a) * (MAP_R - 2)); }
@@ -1153,6 +1156,7 @@ function renderScreen(kind) {
       <div class="zr-logo"><span>ZOMB</span><span class="io">.io</span><span class="d">3D</span></div>
       <div class="zr-tag">Gather. Build. Survive the night.</div>
       <div class="zr-best"><span>🏆 Best Wave <b>${S.bestWave}</b></span><span>🧟 Zombies <b>${fmt(S.totalKills)}</b></span><span>🎟️ Tokens <b>${fmt(tokenBalance())}</b></span>${S.goldenTrophy ? '<span class="gold">🏆 Golden Trophy</span>' : ''}</div>
+      <div class="zr-set"><label>ARENA <select data-choice="map"><option value="grasslands" ${G.mapChoice === 'grasslands' ? 'selected' : ''}>🌿 Grasslands</option><option value="desert" ${G.mapChoice === 'desert' ? 'selected' : ''}>🏜️ Desert Outpost</option><option value="cyber" ${G.mapChoice === 'cyber' ? 'selected' : ''}>🌆 Cyber Ruin</option></select></label><label>CHALLENGE <select data-choice="mode"><option value="standard" ${G.modeChoice === 'standard' ? 'selected' : ''}>Standard</option><option value="nowalls" ${G.modeChoice === 'nowalls' ? 'selected' : ''}>No-Walls</option><option value="fastnight" ${G.modeChoice === 'fastnight' ? 'selected' : ''}>Fast-Night</option><option value="bossrush" ${G.modeChoice === 'bossrush' ? 'selected' : ''}>Boss-Rush</option></select></label></div>
       <div class="zr-menu">
         <button class="zr-btn go" data-do="play" data-nav>▶ PLAY</button>
         <button class="zr-btn" data-do="howto" data-nav>🎮 HOW TO PLAY</button>
@@ -1344,6 +1348,7 @@ function bindInput() {
   on(root, 'click', e => {
     const s = e.target.closest('[data-slot]'); if (s) { selectSlot(Number(s.dataset.slot)); return; }
     const a = e.target.closest('[data-act]'); if (a) { const v = a.dataset.act; if (v === 'cam') toggleCam(); else if (v === 'shop') openShop(); else if (v === 'fs') toggleFullscreen(); else if (v === 'pause') togglePause(); return; }
+    const choice = e.target.closest('[data-choice]'); if (choice) { if (choice.dataset.choice === 'map') G.mapChoice = choice.value; if (choice.dataset.choice === 'mode') G.modeChoice = choice.value; return; }
     const d = e.target.closest('[data-do]'); if (d && !d.disabled) screenAction(d.dataset.do, d.dataset.v, d);
   });
   on(document, 'fullscreenchange', () => setTimeout(resize, 50));
@@ -1496,7 +1501,7 @@ function mount(area) {
 }
 function init(area) {
   const root = buildUI(area);
-  G = { root, clock: 0, dt: 0, settings: loadJSON(SET_KEY, DEFAULT_SETTINGS), stats: loadStats(), inputMode: 'kbm', pops: [], parts: [], structs: [], zombies: [], projs: [], bots: [], cells: new Map(), screen: null, tut: { harvested: false }, shake: 0, dayness: 0.2 };
+  G = { root, clock: 0, dt: 0, settings: loadJSON(SET_KEY, DEFAULT_SETTINGS), stats: loadStats(), inputMode: 'kbm', pops: [], parts: [], structs: [], zombies: [], projs: [], bots: [], cells: new Map(), screen: null, tut: { harvested: false }, shake: 0, dayness: 0.2, mapChoice: 'grasslands', modeChoice: 'standard' };
   G.sound = new Sound(G.settings);
   G.pad = new Pad({ connect: b => { toast(`🎮 ${b === 'ps' ? 'PlayStation' : b === 'switch' ? 'Switch' : 'Xbox'} controller connected`, 'good'); setInputMode('pad'); }, disconnect: () => { toast('🎮 Controller disconnected', 'warn'); setInputMode('kbm'); }, activity: () => setInputMode('pad') });
   const _rumble = G.pad.rumble.bind(G.pad); G.pad.rumble = (s, ms) => { if (G && G.settings.rumble) _rumble(s, ms); };
