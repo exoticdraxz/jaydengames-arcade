@@ -1,0 +1,12 @@
+/* JaydenGames profile + settings expansion */
+.jg-tools{position:relative;z-index:20;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:0 auto 18px;padding:12px;max-width:980px;border:1px solid #34466e;border-radius:16px;background:linear-gradient(135deg,#10172b,#17102b);box-shadow:0 12px 35px #0006;color:#f4f7ff;font:600 14px system-ui}
+.jg-tools button,.jg-tools input,.jg-modal button,.jg-modal input{font:inherit}
+.jg-tools button,.jg-modal button{border:1px solid #52638e;border-radius:10px;padding:9px 13px;color:#fff;background:#202d4d;cursor:pointer}
+.jg-tools button:hover,.jg-modal button:hover{filter:brightness(1.2)}
+.jg-profile-chip{display:flex;align-items:center;gap:9px;padding:6px 12px;border-radius:999px;background:#080e1d;border:1px solid #39496d}
+.jg-avatar{font-size:22px}.jg-xp{width:105px;height:7px;background:#303b59;border-radius:20px;overflow:hidden}.jg-xp i{display:block;height:100%;background:linear-gradient(90deg,#35e7ff,#b36bff)}
+.jg-modal-backdrop{position:fixed;inset:0;z-index:99999;background:#030611d9;display:grid;place-items:center;padding:18px}
+.jg-modal{width:min(540px,100%);max-height:85vh;overflow:auto;padding:22px;border:1px solid #52638e;border-radius:20px;background:#10182b;color:#f4f7ff;box-shadow:0 24px 80px #000b;font:500 15px/1.5 system-ui}
+.jg-modal h2{margin:0 0 12px;font-size:23px}.jg-modal label{display:block;margin:12px 0 5px}.jg-modal input[type=text]{box-sizing:border-box;width:100%;padding:10px;border:1px solid #52638e;border-radius:9px;background:#080e1d;color:white}.jg-modal input[type=range]{width:100%;accent-color:#35e7ff}
+.jg-modal .jg-modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}.jg-achievements{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin-top:12px}.jg-achievement{padding:10px;border-radius:12px;background:#0a1122;border:1px solid #34466e}.jg-achievement small{display:block;color:#aab7d5}.jg-achievement.locked{opacity:.45;filter:grayscale(1)}
+@media(max-width:640px){.jg-tools{margin:0 8px 14px;padding:9px;gap:7px}.jg-tools button{padding:8px 10px}.jg-profile-chip{flex:1;justify-content:center}.jg-xp{width:70px}.jg-modal{padding:17px}}

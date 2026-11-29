@@ -122,20 +122,37 @@
   /* ---------- Tic-Tac-Toe (vs CPU or 2 players) ---------- */
   function ttt(root, opts) {
     const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
-    let mode = opts.tttMode || 'cpu', board, turn, over, cpuT = null;
+    let mode = opts.tttMode || 'cpu', difficulty = 'medium', board, turn, over, cpuT = null;
     root.innerHTML = `<div class="jg-seg" role="group" aria-label="Mode"><button data-m="cpu">🤖 vs CPU</button><button data-m="pvp">👥 2 players</button></div>
-      <p class="muted" data-r="status"></p><div class="board"></div><button class="action" data-r="again">Play again</button>
+      <div class="jg-seg" role="group" aria-label="CPU difficulty"><button data-diff="easy">Easy</button><button data-diff="medium">Medium</button><button data-diff="hard">Hard</button></div><p class="muted" data-r="status"></p><div class="board"></div><button class="action" data-r="again">Play again</button>
       <p class="muted jg-note">Beat the CPU for +25 tokens. A draw earns +10.</p>`;
     const st = root.querySelector('[data-r=status]'), b = root.querySelector('.board');
     const winner = bd => { for (const l of LINES) if (bd[l[0]] && l.every(n => bd[n] === bd[l[0]])) return bd[l[0]]; return bd.every(Boolean) ? 'draw' : null; };
     function cpuMove() {
       const empty = board.map((v, i) => v ? -1 : i).filter(i => i >= 0);
       const tryWin = who => { for (const i of empty) { const t = board.slice(); t[i] = who; if (winner(t) === who) return i; } return -1; };
-      let m = tryWin('O'); if (m < 0) m = tryWin('X');
-      if (m < 0 && Math.random() < 0.25) m = empty[Math.floor(Math.random() * empty.length)]; // CPU makes the odd mistake
-      if (m < 0 && !board[4]) m = 4;
-      if (m < 0) { const corners = [0, 2, 6, 8].filter(i => !board[i]); if (corners.length) m = corners[Math.floor(Math.random() * corners.length)]; }
-      if (m < 0) m = empty[Math.floor(Math.random() * empty.length)];
+      let m = -1;
+      if (difficulty === 'easy') {
+        m = empty[Math.floor(Math.random() * empty.length)];
+      } else if (difficulty === 'hard') {
+        const scoreMove = (bd, who, depth) => {
+          const result = winner(bd);
+          if (result === 'O') return 10 - depth;
+          if (result === 'X') return depth - 10;
+          if (result === 'draw') return 0;
+          const choices = bd.map((v,i)=>v ? -1 : i).filter(i=>i>=0);
+          const scores = choices.map(i => { const next=bd.slice(); next[i]=who; return scoreMove(next, who==='O'?'X':'O', depth+1); });
+          return who === 'O' ? Math.max(...scores) : Math.min(...scores);
+        };
+        let best = -Infinity;
+        for (const i of empty) { const next=board.slice(); next[i]='O'; const value=scoreMove(next,'X',0); if(value>best){best=value;m=i;} }
+      } else {
+        m = tryWin('O'); if (m < 0) m = tryWin('X');
+        if (m < 0 && Math.random() < 0.18) m = empty[Math.floor(Math.random() * empty.length)];
+        if (m < 0 && !board[4]) m = 4;
+        if (m < 0) { const corners = [0, 2, 6, 8].filter(i => !board[i]); if (corners.length) m = corners[Math.floor(Math.random() * corners.length)]; }
+        if (m < 0) m = empty[Math.floor(Math.random() * empty.length)];
+      }
       play(m);
     }
     function finish(w) {
@@ -160,39 +177,68 @@
     }
     function reset() {
       clearTimeout(cpuT); board = Array(9).fill(''); turn = 'X'; over = false; st.textContent = mode === 'cpu' ? 'You are X. Go first.' : 'X goes first';
-      root.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', x.dataset.m === mode)); render();
+      root.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', x.dataset.m === mode));
+      root.querySelectorAll('[data-diff]').forEach(x => x.classList.toggle('on', x.dataset.diff === difficulty)); render();
     }
     root.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { mode = x.dataset.m; reset(); });
+    root.querySelectorAll('[data-diff]').forEach(x => x.onclick = () => { difficulty = x.dataset.diff; reset(); });
     root.querySelector('[data-r=again]').onclick = reset; reset();
     return () => clearTimeout(cpuT);
   }
 
   /* ---------- Memory Match ---------- */
   function memory(root, opts) {
-    const symbols = ['🚀', '🎧', '👾', '⭐', '🎮', '💎', '🔥', '🛸']; let timer = null;
-    function start() {
-      clearTimeout(timer); const deck = [...symbols, ...symbols].sort(() => Math.random() - 0.5); let flipped = [], matched = 0, lock = false, moves = 0;
+    const symbols = ['🚀','🎧','👾','⭐','🎮','💎','🔥','🛸','🌈','🍀','🧩','⚡','🪐','🎯','🦊','🐸','🍉','🎲'];
+    let timer = null, gridSize = 4;
+    function start(size) {
+      gridSize = size || gridSize; clearTimeout(timer);
+      const pairCount = gridSize * gridSize / 2;
+      const deck = [...symbols.slice(0, pairCount), ...symbols.slice(0, pairCount)].sort(() => Math.random() - 0.5);
+      let flipped = [], matched = 0, lock = false, moves = 0;
       const best = pass.get().best.memoryMoves;
-      root.innerHTML = `<p class="muted">Find all 8 pairs. Fewer moves = more tokens (10 moves or less pays 50).</p><div class="score" data-r="score">Moves: 0 · Pairs: 0/8${best ? ' · Best: ' + best : ''}</div><div class="memory"></div><button class="action" data-r="restart">Restart</button>`;
-      const b = root.querySelector('.memory'), sc = root.querySelector('[data-r=score]'); root.querySelector('[data-r=restart]').onclick = start;
-      deck.forEach((s, i) => {
-        const x = document.createElement('button'); x.className = 'mem'; x.textContent = '?'; x.setAttribute('aria-label', 'Hidden card');
-        x.onclick = () => {
-          if (lock || x.classList.contains('done') || flipped.includes(i)) return; x.textContent = s; flipped.push(i);
+      root.innerHTML = `<p class="muted">Choose a board size, then match every pair. Larger boards are a bigger challenge.</p>
+        <div class="jg-seg" role="group" aria-label="Board size"><button data-size="4">4 × 4</button><button data-size="6">6 × 6</button></div>
+        <div class="score" data-r="score">Moves: 0 · Pairs: 0/${pairCount}${best ? ' · Best: ' + best : ''}</div>
+        <div class="memory" style="--memory-cols:${gridSize}"></div><button class="action" data-r="restart">Restart</button>`;
+      const board = root.querySelector('.memory'), score = root.querySelector('[data-r=score]');
+      board.style.gridTemplateColumns = `repeat(${gridSize}, minmax(0, 1fr))`;
+      board.style.maxWidth = gridSize === 6 ? '420px' : '300px';
+      root.querySelectorAll('[data-size]').forEach(x => { x.classList.toggle('on', +x.dataset.size === gridSize); x.onclick = () => start(+x.dataset.size); });
+      root.querySelector('[data-r=restart]').onclick = () => start(gridSize);
+      deck.forEach((symbol, index) => {
+        const card = document.createElement('button'); card.className = 'mem'; card.textContent = '?';
+        card.setAttribute('aria-label', 'Hidden card'); card.style.aspectRatio = '1'; card.style.minWidth = '0';
+        card.style.height = gridSize === 6 ? 'auto' : '58px'; card.style.fontSize = gridSize === 6 ? 'clamp(1rem,3vw,1.5rem)' : '1.7rem';
+        card.onclick = () => {
+          if (lock || card.classList.contains('done') || flipped.includes(index)) return;
+          card.textContent = symbol; card.setAttribute('aria-label', symbol); flipped.push(index);
           if (flipped.length === 2) {
-            moves++; lock = true; const [a, z] = flipped;
-            if (deck[a] === deck[z]) { [a, z].forEach(n => b.children[n].classList.add('done')); matched++; lock = false; flipped = []; }
-            else timer = setTimeout(() => { b.children[a].textContent = '?'; b.children[z].textContent = '?'; flipped = []; lock = false; }, 700);
-            sc.textContent = `Moves: ${moves} · Pairs: ${matched}/8`;
-            if (matched === 8) {
-              const nb = pass.best('memoryMoves', moves, true); pass.played(); sc.textContent += nb ? ' · NEW BEST! 🎉' : ' · You won! 🎉';
-              const tk = moves <= 10 ? 50 : moves <= 14 ? 35 : moves <= 18 ? 20 : 10; give(root, opts, 'memory', tk, `Cleared in ${moves} moves`); opts.onEnd?.('memory', moves);
+            moves++; lock = true; const [first, second] = flipped;
+            if (deck[first] === deck[second]) {
+              [first, second].forEach(n => board.children[n].classList.add('done'));
+              matched++; lock = false; flipped = [];
+            } else {
+              timer = setTimeout(() => {
+                [first, second].forEach(n => { board.children[n].textContent = '?'; board.children[n].setAttribute('aria-label','Hidden card'); });
+                flipped = []; lock = false;
+              }, 650);
+            }
+            score.textContent = `Moves: ${moves} · Pairs: ${matched}/${pairCount}`;
+            if (matched === pairCount) {
+              const isBest = pass.best('memoryMoves', moves, true); pass.played();
+              score.textContent += isBest ? ' · NEW BEST! 🎉' : ' · You won! 🎉';
+              const efficiency = moves / pairCount;
+              const tokens = efficiency <= 1.5 ? 60 : efficiency <= 2 ? 45 : efficiency <= 2.5 ? 30 : 15;
+              give(root, opts, 'memory', tokens, `${gridSize}×${gridSize} board cleared in ${moves} moves`);
+              opts.onEnd?.('memory', moves);
             }
           }
-        }; b.appendChild(x);
+        };
+        board.appendChild(card);
       });
     }
-    start(); return () => clearTimeout(timer);
+    start(4);
+    return () => clearTimeout(timer);
   }
 
   /* ---------- Reaction Rush ---------- */
