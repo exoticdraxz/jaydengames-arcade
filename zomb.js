@@ -115,8 +115,15 @@ class Pad {
     if (!pad) { this.cur = []; this.lx = this.ly = this.rx = this.ry = this.lt = this.rt = 0; return false; }
     this.cur = pad.buttons.map(b => !!(b.pressed || b.value > 0.4));
     this.lt = pad.buttons[6] ? pad.buttons[6].value : 0; this.rt = pad.buttons[7] ? pad.buttons[7].value : 0;
-    const dz = 0.15, st = (x, y) => { const m = Math.hypot(x, y); if (m < dz) return [0, 0]; const s = Math.min(1, (m - dz) / (1 - dz)) / m; return [x * s, y * s]; };
-    [this.lx, this.ly] = st(pad.axes[0] || 0, pad.axes[1] || 0); [this.rx, this.ry] = st(pad.axes[2] || 0, pad.axes[3] || 0);
+    const dz = 0.15, st = (x, y, precision = false) => {
+      const m = Math.hypot(x, y); if (m < dz) return [0, 0];
+      let q = Math.min(1, (m - dz) / (1 - dz));
+      if (precision) q *= q; // finer control near center for camera aiming
+      const scale = q / m; return [x * scale, y * scale];
+    };
+    [this.lx, this.ly] = st(pad.axes[0] || 0, pad.axes[1] || 0);
+    const aim = st(pad.axes[2] || 0, pad.axes[3] || 0, true);
+    this.rx += (aim[0] - this.rx) * 0.42; this.ry += (aim[1] - this.ry) * 0.42;
     if (this.cur.some((b, i) => b && !this.prev[i]) || Math.hypot(this.lx, this.ly) > 0.25 || Math.hypot(this.rx, this.ry) > 0.25) this.hooks.activity?.();
     return true;
   }
@@ -185,6 +192,7 @@ const ZOMBIES = {
   sprinter: { name: 'Crashout Sprinter', hp: 42, speed: 4.3, dmg: 8, rate: 0.7, size: 0.9, skin: 0x9ccc65, shirt: 0xc62828, pants: 0x212121, eye: 0xff1744, glowEye: true, score: 14, gold: 1 },
   phantom: { name: 'Aura-Stealing Phantom', hp: 70, speed: 2.8, dmg: 10, rate: 0.9, size: 1, skin: 0x4a148c, shirt: 0x12001f, pants: 0x12001f, eye: 0xe040fb, glowEye: true, ghost: true, score: 18, gold: 2, steal: 6 },
   tank: { name: 'Rage-Bait Tank', hp: 260, speed: 1.4, dmg: 30, rate: 1.4, size: 1.45, skin: 0x558b2f, shirt: 0x455a64, pants: 0x263238, eye: 0xffab00, armor: 0x90a4ae, score: 30, gold: 4, targetsTowers: true },
+  glitch: { name: 'GLITCH GREMLIN', hp: 145, speed: 3.2, dmg: 16, rate: 0.8, size: 1.05, skin: 0x8e5bff, shirt: 0x00bcd4, pants: 0x15152b, eye: 0x35e7ff, glowEye: true, ghost: true, score: 45, gold: 6, steal: 10 },
   rizzler: { name: 'THE RIZZLER KING', boss: true, hp: 2400, speed: 1.7, dmg: 40, rate: 1.2, size: 2.6, skin: 0x8bc34a, shirt: 0x6a1b9a, pants: 0x1a237e, eye: 0x111111, crown: true, shades: true, score: 500, gold: 120 },
   megalodon: { name: 'OHIO MEGALODON BRUTE', boss: true, hp: 5200, speed: 1.5, dmg: 90, rate: 1.5, size: 3.1, skin: 0x546e7a, shirt: 0x37474f, pants: 0x263238, eye: 0xff1744, glowEye: true, spikes: true, score: 900, gold: 220, oneShotT1: true },
   omega: { name: 'OMEGA BRAINROT OVERLORD', boss: true, hp: 9000, speed: 1.3, dmg: 70, rate: 1.3, size: 3.6, skin: 0xff3dbb, shirt: 0x1a0033, pants: 0x0d001a, eye: 0x35e7ff, glowEye: true, aura: true, score: 1600, gold: 400, shoots: true }
@@ -834,7 +842,7 @@ function updatePops(dt) {
 }
 /* ---------- Day / night + waves ---------- */
 function waveCount(w) { return Math.round(5 + w * 3.2); }
-function waveMix(w) { const m = ['walker', 'walker', 'walker']; if (w >= 2) m.push('sprinter', 'sprinter'); if (w >= 3) m.push('phantom'); if (w >= 4) m.push('tank'); if (w >= 7) m.push('sprinter', 'phantom', 'tank'); return m; }
+function waveMix(w) { const m = ['walker', 'walker', 'walker']; if (w >= 2) m.push('sprinter', 'sprinter'); if (w >= 3) m.push('phantom'); if (w >= 4) m.push('tank'); if (w >= 7) m.push('sprinter', 'phantom', 'tank'); if (w >= 15) m.push('glitch', 'glitch'); if (w >= 20) m.push('glitch', 'tank'); return m; }
 function startNight() {
   const R = G.run; R.phase = 'night'; R.timer = NIGHT_LEN; R.wave++;
   G.spawnQ = waveCount(R.wave); G.spawnT = 1;
