@@ -329,10 +329,10 @@
   let playing = null, stopFn = null, launchId = 0, pendingTok = 0;
   const scripts = {};
   function loadGame(id) {
-    const map = { tycoon: ['./tycoon.js?v=10', 'ResellTycoon'], zomb: ['./zomb.js?v=2', 'ZombIO'], sneak: ['./sneak.js?v=1', 'SneakYeet'] };
+    const map = { tycoon: ['./tycoon.js?v=11', 'ResellTycoon'], zomb: ['./zomb.js?v=3', 'ZombIO'], sneak: ['./sneak.js?v=2', 'SneakYeet'] };
     const [src, glob] = map[id];
     if (window[glob]) return Promise.resolve(window[glob]);
-    if (id === 'sneak' && !$('link[data-sycss]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = './sneak.css?v=1'; l.dataset.sycss = '1'; document.head.appendChild(l); }
+    if (id === 'sneak' && !$('link[data-sycss]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = './sneak.css?v=2'; l.dataset.sycss = '1'; document.head.appendChild(l); }
     if (!scripts[id]) scripts[id] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = () => window[glob] ? res(window[glob]) : rej(new Error('init')); s.onerror = () => { s.remove(); rej(new Error('load')); }; document.head.appendChild(s); }).catch(e => { scripts[id] = null; throw e; });
     return scripts[id];
   }
