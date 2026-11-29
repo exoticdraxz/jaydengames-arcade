@@ -96,3 +96,14 @@
 .hs-end-card{border-radius:3px;background:linear-gradient(#3d4d57,#202c34);border:1px solid #89969d;border-top:4px solid #d99342}
 .hs-end-card h2{color:#f0b15e}
 @media(max-width:600px){.hs-root{border-radius:2px}}
+
+
+/* GMod character and world pass */
+.hs-stage{background:#8496a1}
+.hs-root .hs-mode,.hs-root .hs-settings label,.hs-root .hs-stats span{box-shadow:inset 0 1px #ffffff12,0 1px 2px #0005}
+.hs-source-hud{font-family:Arial,Helvetica,sans-serif;min-width:112px}
+.hs-source-hud b{font-size:10px}
+.hs-killfeed .hs-killfeed-item{font-size:12px;letter-spacing:.02em}
+.hs-spawnmenu{font-family:Arial,Helvetica,sans-serif}
+.hs-spawnmenu>small{font-size:11px}
+.hs-end-card{font-family:Arial,Helvetica,sans-serif}
