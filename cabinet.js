@@ -14,13 +14,14 @@
     { id: 'tycoon', title: 'RESELL TYCOON', cat: 'Simulation', icon: '🏪', c1: '#7eefd0', c2: '#2f9be6', kind: 'big', tags: 'resell tycoon shop store money simulation', desc: 'Flip stock, run the register, grow your aura and build the flagship store of Market Row.' },
     { id: 'zomb', title: 'ZOMB.IO 3D', cat: 'Survival', icon: '🧟', c1: '#8dff6a', c2: '#8e5bff', kind: 'big', tags: 'zomb.io zombie survival tower defense action 3d', desc: 'Harvest by day, build walls and towers, and survive brainrot boss waves at night.' },
     { id: 'sneak', title: 'SNEAK & YEET 3D', cat: 'Stealth', icon: '🥷', c1: '#ffd23f', c2: '#ff3dbb', kind: 'big', tags: 'sneak yeet stealth shooter missions action 3d goofy', desc: '70 viral-trend heists. Stay quiet, bonk guards, and yeet rubber chickens.' },
+    { id: 'hideandseek', title: 'GMOD HIDE & SEEK 3D', cat: 'Party', icon: '🕵️', c1: '#35e7ff', c2: '#8b75ff', kind: 'big', tags: 'gmod hide seek prop hunt classic party multiplayer bots', desc: 'Play Classic blocky Hide & Seek or disguise yourself in Prop Hunt.' },
     { id: 'snake', title: 'NEON SNAKE', cat: 'Arcade', icon: '🐍', c1: '#35e7ff', c2: '#2f6bff', kind: 'mini', tags: 'neon snake arcade classic', desc: 'Grab the glowing dots and see how long you can grow.' },
     { id: 'ttt', title: 'TIC-TAC-TOE', cat: 'Classic', icon: '❎', c1: '#ff6bd6', c2: '#8a3dff', kind: 'mini', tags: 'tic tac toe xo classic', desc: 'Beat the CPU or challenge a friend in Xs and Os.' },
     { id: 'memory', title: 'MEMORY MATCH', cat: 'Puzzle', icon: '🧠', c1: '#b48cff', c2: '#2fb5d1', kind: 'mini', tags: 'memory match cards puzzle', desc: 'Flip the cards and find every matching pair in as few moves as possible.' },
     { id: 'reaction', title: 'REACTION RUSH', cat: 'Arcade', icon: '⚡', c1: '#ffb347', c2: '#ff3d6b', kind: 'mini', tags: 'reaction rush speed reflex arcade', desc: 'Wait for the signal, then test your reaction speed in milliseconds.' }
   ];
   const GMAP = Object.fromEntries(GAMES.map(g => [g.id, g]));
-  const CATS = ['All', 'Survival', 'Simulation', 'Stealth', 'Arcade', 'Classic', 'Puzzle'];
+  const CATS = ['All', 'Survival', 'Simulation', 'Stealth', 'Party', 'Arcade', 'Classic', 'Puzzle'];
   const THEMES = [
     { id: 'midnight', name: 'Midnight Arcade', price: 0, desc: 'Dark matte slate with electric blue and purple neon trim.', sw: ['#141a3a', '#35e7ff', '#232b4a', '#2fd16b', '#ff3dbb'] },
     { id: 'wood', name: '80s Classic Woodgrain', price: 25, desc: 'Walnut side panels, warm amber marquee and cherry-red buttons.', sw: ['#e89a2e', '#ffcf7a', '#6e3f21', '#d4141e', '#d4141e'] },
@@ -75,12 +76,14 @@
     const z = readJSON('zomb3d.stats.v1') || {};
     const t = readJSON('resellTycoon.save.v3') || {};
     const sy = readJSON('sneakyeet.save.v1') || {};
+    const hs = readJSON('jg.hideandseek.stats.v1') || {};
     const ms = sy.missions && typeof sy.missions === 'object' ? Object.entries(sy.missions).filter(([k]) => /^\d+$/.test(k)).map(([, v]) => v) : [];
     return {
       p, best: p.best || {},
       zomb: { wave: +z.bestWave || 0, kills: +z.totalKills || 0, bosses: +z.bossesBeaten || 0, gold: !!z.goldenTrophy },
       tycoon: { aura: +t.aura || 0, day: +t.day || 0, rebirths: +t.rebirths || 0, has: !!t.v },
-      sneak: { cleared: ms.filter(m => m && m.stars > 0).length, stars: ms.reduce((a, m) => a + (m && +m.stars || 0), 0), ghosts: ms.filter(m => m && m.ghost).length }
+      sneak: { cleared: ms.filter(m => m && m.stars > 0).length, stars: ms.reduce((a, m) => a + (m && +m.stars || 0), 0), ghosts: ms.filter(m => m && m.ghost).length },
+      hide: { roundsWon: +hs.roundsWon || 0, hidersCaught: +hs.hidersCaught || 0, bestSurvivalTime: +hs.bestSurvivalTime || 0 }
     };
   }
   const rankOf = a => RANKS.reduce((r, x) => a >= x[1] ? x[0] : r, RANKS[0][0]);
@@ -90,6 +93,7 @@
       case 'tycoon': return [['Aura Rank', D.tycoon.has ? rankOf(D.tycoon.aura) : '—'], ['Store Day', dash(D.tycoon.day)], ['Rebirths', D.tycoon.has ? String(D.tycoon.rebirths) : '—']];
       case 'zomb': return [['Best Wave', dash(D.zomb.wave)], ['Zombies Eliminated', dash(D.zomb.kills)], ['Bosses Beaten', dash(D.zomb.bosses)]];
       case 'sneak': return [['Missions Cleared', D.sneak.cleared ? D.sneak.cleared + '/70' : '—'], ['Total Stars', dash(D.sneak.stars)], ['Ghost Rizz', dash(D.sneak.ghosts)]];
+      case 'hideandseek': return [['Rounds Won', dash(D.hide.roundsWon)], ['Hiders Caught', dash(D.hide.hidersCaught)], ['Best Survival', D.hide.bestSurvivalTime ? Math.floor(D.hide.bestSurvivalTime) + 's' : '—']];
       case 'snake': return [['High Score', dash(b.snake)], ['Tokens Earned', dash(D.p.totalEarned)], ['Plays', dash(D.p.plays)]];
       case 'ttt': return [['CPU Wins', dash(b.tttWins)], ['Tokens Earned', dash(D.p.totalEarned)], ['Plays', dash(D.p.plays)]];
       case 'memory': return [['Fewest Moves', dash(b.memoryMoves)], ['Tokens Earned', dash(D.p.totalEarned)], ['Plays', dash(D.p.plays)]];
@@ -102,6 +106,7 @@
       case 'tycoon': return D.tycoon.has ? `AURA ${rankOf(D.tycoon.aura).toUpperCase()}` : 'NEW SAVE';
       case 'zomb': return D.zomb.wave ? `BEST WAVE ${D.zomb.wave} · ${D.zomb.kills} KOs` : 'BEST WAVE —';
       case 'sneak': return D.sneak.cleared ? `${D.sneak.cleared}/70 · ${D.sneak.stars}★` : '0/70 MISSIONS';
+      case 'hideandseek': return D.hide.roundsWon + ' WINS · ' + D.hide.hidersCaught + ' CAUGHT';
       case 'snake': return `HI ${D.best.snake || 0}`;
       case 'ttt': return `CPU WINS ${D.best.tttWins || 0}`;
       case 'memory': return D.best.memoryMoves ? `BEST ${D.best.memoryMoves} MOVES` : 'BEST —';
@@ -111,7 +116,7 @@
   }
   const TROPHIES = [
     { id: 'coin', icon: '🪙', name: 'First Credit', desc: 'Insert a token into the coin slot', v: D => S.coins, n: 1 },
-    { id: 'tourist', icon: '🗺️', name: 'Arcade Tourist', desc: 'Play all 7 cabinet games', v: D => Object.keys(S.played).length, n: 7 },
+    { id: 'tourist', icon: '🗺️', name: 'Arcade Tourist', desc: 'Play all 8 cabinet games', v: D => Object.keys(S.played).length, n: 8 },
     { id: 'zomb5', icon: '🧟', name: 'Night Shift', desc: 'Survive Wave 5 in Zomb.io 3D', v: D => D.zomb.wave, n: 5 },
     { id: 'zkills', icon: '🪓', name: 'Zombie Janitor', desc: 'Eliminate 250 zombies in Zomb.io 3D', v: D => D.zomb.kills, n: 250 },
     { id: 'zgold', icon: '🏆', name: 'Brainrot Breaker', desc: 'Win the Golden Trophy in Zomb.io 3D', v: D => D.zomb.gold ? 1 : 0, n: 1 },
@@ -329,10 +334,11 @@
   let playing = null, stopFn = null, launchId = 0, pendingTok = 0;
   const scripts = {};
   function loadGame(id) {
-    const map = { tycoon: ['./tycoon.js?v=11', 'ResellTycoon'], zomb: ['./zomb.js?v=3', 'ZombIO'], sneak: ['./sneak.js?v=2', 'SneakYeet'] };
+    const map = { tycoon: ['./tycoon.js?v=11', 'ResellTycoon'], zomb: ['./zomb.js?v=3', 'ZombIO'], sneak: ['./sneak.js?v=2', 'SneakYeet'], hideandseek: ['./hideandseek.js?v=1', 'GModHideSeek'] };
     const [src, glob] = map[id];
     if (window[glob]) return Promise.resolve(window[glob]);
     if (id === 'sneak' && !$('link[data-sycss]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = './sneak.css?v=2'; l.dataset.sycss = '1'; document.head.appendChild(l); }
+    if (id === 'hideandseek' && !$('link[data-hscss]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = './hideandseek.css?v=1'; l.dataset.hscss = '1'; document.head.appendChild(l); }
     if (!scripts[id]) scripts[id] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = () => window[glob] ? res(window[glob]) : rej(new Error('init')); s.onerror = () => { s.remove(); rej(new Error('load')); }; document.head.appendChild(s); }).catch(e => { scripts[id] = null; throw e; });
     return scripts[id];
   }
