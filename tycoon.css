@@ -315,3 +315,6 @@ html,body{max-width:100%;overflow-x:clip}
 .rt-tbtns button{background:linear-gradient(#ffffffb8,#d9e0eeb0);border-color:#14161fb0;color:#14161f}
 .rt-tbtns button.big{background:linear-gradient(#a8ffcbd0,#2fd16bd0);font-size:10.5px}
 .rt-tbtns button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+
+/* Mobile HUD safe zone: keep the tutorial card below wrapped top controls. */
+@media(max-width:640px){.rt-topbar{left:6px;right:6px;top:6px;gap:5px}.rt-quest{top:138px!important;left:7px;width:min(250px,68%);max-height:30%;overflow:auto;padding:8px 10px}.rt-quest p{font-size:11px;line-height:1.25}.rt-event{top:138px!important;min-width:0;width:min(300px,72%)}}
