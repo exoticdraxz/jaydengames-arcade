@@ -49,7 +49,7 @@ function mount(area){
   const scene=new T.Scene();scene.background=new T.Color(MAP[c.map][0]);scene.fog=new T.Fog(MAP[c.map][0],26,80);
   const camera=new T.PerspectiveCamera(72,1,.1,160);scene.add(camera);scene.add(new T.HemisphereLight(0xffffff,0x263044,2));const light=new T.DirectionalLight(0xffffff,1.2);light.position.set(10,18,8);scene.add(light);
   const mat=(color)=>new T.MeshStandardMaterial({color,roughness:.9}),geo=new T.BoxGeometry(1,1,1),m={floor:mat(MAP[c.map][0]),wall:mat(MAP[c.map][1]),cyan:mat(0x35e7ff),dark:mat(0x202b3b),skin:mat(0xf0bd91),hider:mat(0x3c9cff),seeker:mat(0xe45c66),purple:mat(0x8653b5),yellow:mat(0xffd447),white:mat(0xe8efff)};
-  G={T,c,renderer,scene,camera,canvas,lobby,game,keys:{},bots:[],hiders:[],seekers:[],props:[],movables:[],running:true,phase:'hide',time:c.hide,player:null,camYaw:0,camPitch:-.12,last:performance.now(),started:performance.now(),tagCooldown:0,finished:false,toastTimer:0};
+  G={T,c,renderer,scene,camera,canvas,lobby,game,keys:{},bots:[],hiders:[],seekers:[],props:[],movables:[],running:true,phase:'hide',time:c.hide,player:null,camYaw:0,camPitch:-.12,last:performance.now(),started:performance.now(),tagCooldown:0,finished:false,toastTimer:0,botTauntTimer:c.taunt==='Spammy Meme Mode'?4:15,padPrev:{}};
   function cube(x,y,z,w,h,d,material,move=false){const o=new T.Mesh(geo,material);o.position.set(x,y,z);o.scale.set(w,h,d);scene.add(o);if(move)G.movables.push(o);return o}
   const floor=new T.Mesh(new T.PlaneGeometry(90,90),m.floor);floor.rotation.x=-Math.PI/2;floor.position.y=-.08;scene.add(floor);
   cube(0,2,-24,48,4,1,m.wall);cube(0,2,24,48,4,1,m.wall);cube(-24,2,0,1,4,48,m.wall);cube(24,2,0,1,4,48,m.wall);
@@ -60,7 +60,7 @@ function mount(area){
   if(c.map==='mall')for(let i=0;i<4;i++)cube(-15+i*10,1.5,0,2.8,3,2.8,m.white,true);
   if(c.map==='lab')for(let i=0;i<5;i++){const o=new T.Mesh(new T.CylinderGeometry(1,1,2.5,10),m.purple);o.position.set(-15+i*7,1.25,-12);scene.add(o)}
   if(c.map==='sewer')for(let i=0;i<6;i++)cube(-18+i*7,2,0,1,4,25,m.dark);
-  function actor(name,team,player=false){const g=new T.Group(),body=new T.Mesh(geo,team==='seeker'?m.seeker:m.hider),head=new T.Mesh(geo,m.skin),legs=new T.Mesh(geo,m.dark);body.scale.set(.72,1,.42);body.position.y=1.15;head.scale.set(.46,.46,.46);head.position.y=1.92;legs.scale.set(.62,.55,.38);legs.position.y=.38;g.add(body,head,legs);scene.add(g);return{name,team,group:g,body,alive:true,player,speed:rand(2.1,2.8),vx:0,vz:0,think:rand(.5,2),stun:0,prop:null}}
+  function actor(name,team,player=false){const g=new T.Group(),body=new T.Mesh(geo,team==='seeker'?m.seeker:m.hider),head=new T.Mesh(geo,m.skin),legs=new T.Mesh(geo,m.dark);body.scale.set(.72,1,.42);body.position.y=1.15;head.scale.set(.46,.46,.46);head.position.y=1.92;legs.scale.set(.62,.55,.38);legs.position.y=.38;g.add(body,head,legs);scene.add(g);return{name,team,group:g,body,alive:true,player,speed:rand(2.1,2.8),vx:0,vz:0,vy:0,think:rand(.5,2),stun:0,prop:null}}
   G.role=c.role==='random'?(Math.random()<.5?'hider':'seeker'):c.role;G.player=actor('YOU',G.role,true);G.player.group.position.set(0,0,0);
   for(let i=0;i<c.hiders+c.seekers;i++){const team=i<c.hiders?'hider':'seeker',b=actor(team+' '+(i+1),team);b.group.position.set(rand(-18,18),0,rand(-18,18));G.bots.push(b);(team==='hider'?G.hiders:G.seekers).push(b)}
   (G.role==='hider'?G.hiders:G.seekers).push(G.player);
@@ -80,7 +80,43 @@ function mount(area){
   function gadget(){if(!G)return;G.bots.filter(b=>b.team==='seeker').forEach(b=>b.stun=2);toast('CONFETTI SMOKE · SEEKERS DISTRACTED');sound(950,'triangle')}
   function grab(){if(!G||G.role!=='hider')return;const o=G.movables.map(o=>({o,d:o.position.distanceTo(G.player.group.position)})).sort((a,b)=>a.d-b.d)[0];if(o&&o.d<5){o.o.position.x=clamp(G.player.group.position.x+Math.sin(G.camYaw)*3,-20,20);o.o.position.z=clamp(G.player.group.position.z+Math.cos(G.camYaw)*3,-20,20);toast('PHYSGUN · CRATE MOVED')}}
   function updatePlayer(dt){const p=G.player;if(!p.alive||(G.phase==='hide'&&p.team==='seeker'))return;const f=(G.keys.w||G.keys.arrowup?1:0)-(G.keys.s||G.keys.arrowdown?1:0),s=(G.keys.d||G.keys.arrowright?1:0)-(G.keys.a||G.keys.arrowleft?1:0),x=Math.sin(G.camYaw)*f+Math.cos(G.camYaw)*s,z=Math.cos(G.camYaw)*f-Math.sin(G.camYaw)*s,l=Math.hypot(x,z)||1,spd=(G.keys.shift?6:3.8)*(G.keys.control?.5:1)*(p.prop?.7:1);p.group.position.x=clamp(p.group.position.x+x/l*spd*dt,-22,22);p.group.position.z=clamp(p.group.position.z+z/l*spd*dt,-22,22);if(p.prop&&!p.frozen)p.group.rotation.y=G.camYaw;if(G.jump&&p.group.position.y<=.02)p.vy=G.keys.control&&c.parkour==='Pro'?8.5:6.2;G.jump=false;p.vy=(p.vy||0)-18*dt;p.group.position.y=Math.max(0,p.group.position.y+p.vy*dt);if(p.group.position.y===0)p.vy=0;const pad=[...(navigator.getGamepads?.()||[])].find(Boolean);if(pad){const ax=pad.axes[0]||0,ay=pad.axes[1]||0;if(Math.abs(ax)>.15||Math.abs(ay)>.15){p.group.position.x=clamp(p.group.position.x+ax*spd*dt,-22,22);p.group.position.z=clamp(p.group.position.z+ay*spd*dt,-22,22)}const edge=(n)=>{const now=!!pad.buttons[n]?.pressed,was=!!G.padPrev?.[n];G.padPrev=G.padPrev||{};G.padPrev[n]=now;return now&&!was};if(pad.buttons[0]?.pressed)G.jump=true;if(edge(1))G.keys.control=!G.keys.control;if(edge(2))morph();if(edge(3))freeze();if(edge(4))gadget();if(edge(6))grab();if(edge(7))attack();if(edge(12))taunt()}}
-  function updateBots(dt){for(const b of G.bots){if(!b.alive)continue;if(G.phase==='hide'&&b.team==='seeker')continue;if(b.stun>0){b.stun-=dt;continue}if(c.mode==='prop'&&b.team==='hider'&&!b.prop&&G.phase==='hunt'){b.prop=PROPS[Math.floor(Math.random()*PROPS.length)];b.body.material=mat(b.prop[2]);b.group.scale.set(.82,.82,.82)}let targets=(b.team==='seeker'?G.hiders:G.seekers).filter(x=>x.alive),target=targets.sort((a,b2)=>b.group.position.distanceTo(a.group.position)-b.group.position.distanceTo(b2.group.position))[0];if(target){let dx=(b.team==='seeker'?target.group.position.x-b.group.position.x:b.group.position.x-target.group.position.x),dz=(b.team==='seeker'?target.group.position.z-b.group.position.z:b.group.position.z-target.group.position.z),l=Math.hypot(dx,dz)||1;b.vx=dx/l;b.vz=dz/l}else if((b.think-=dt)<=0){let a=rand(0,6.28);b.vx=Math.cos(a);b.vz=Math.sin(a);b.think=rand(1,3)}const mult=c.diff==='hard'?1.22:c.diff==='easy'?.72:1,spd=b.speed*c.speed*mult;b.group.position.x=clamp(b.group.position.x+b.vx*spd*dt,-22,22);b.group.position.z=clamp(b.group.position.z+b.vz*spd*dt,-22,22);if(G.phase==='hunt'&&b.team==='seeker')for(const h of [...G.hiders])if(h.alive&&b.group.position.distanceTo(h.group.position)<1.35)tag(b,h)}}
+  function updateBots(dt){
+    if(G.phase==='hunt'&&c.taunt!=='Never'){
+      G.botTauntTimer-=dt;
+      if(G.botTauntTimer<=0){
+        const lines=['HE’S ON THE RAFTERS!!','BRO HOW DID YOU GET UP THERE?!','CHECK BEHIND THE VENDING MACHINE!','YOU CAN’T CATCH ME!'];
+        $('[data-speech]').textContent=lines[Math.floor(Math.random()*lines.length)];
+        $('[data-speech]').classList.add('show');
+        G.botTauntTimer=c.taunt==='Spammy Meme Mode'?5:15;
+      }
+    }
+    const sense=c.senses==='Low'?7:c.senses==='Eagle-Eye'?30:14;
+    for(const b of G.bots){
+      if(!b.alive)continue;
+      if(G.phase==='hide'&&b.team==='seeker')continue;
+      if(b.stun>0){b.stun-=dt;continue}
+      if(c.mode==='prop'&&b.team==='hider'&&!b.prop&&G.phase==='hunt'){
+        b.prop=PROPS[Math.floor(Math.random()*PROPS.length)];
+        b.body.material=mat(b.prop[2]);b.group.scale.set(.82,.82,.82)
+      }
+      const targets=(b.team==='seeker'?G.hiders:G.seekers).filter(x=>x.alive);
+      const nearby=targets.map(x=>({x,d:b.group.position.distanceTo(x.group.position)})).filter(x=>x.d<=sense).sort((a,z)=>a.d-z.d);
+      const target=nearby.length?nearby[0].x:null;
+      if(target){
+        const dx=(b.team==='seeker'?target.group.position.x-b.group.position.x:b.group.position.x-target.group.position.x);
+        const dz=(b.team==='seeker'?target.group.position.z-b.group.position.z:b.group.position.z-target.group.position.z);
+        const l=Math.hypot(dx,dz)||1;b.vx=dx/l;b.vz=dz/l;
+      }else if((b.think-=dt)<=0){
+        const a=rand(0,6.28);b.vx=Math.cos(a);b.vz=Math.sin(a);b.think=rand(1,3)
+      }
+      const mult=c.diff==='hard'?1.22:c.diff==='easy'?.72:1,spd=b.speed*c.speed*mult;
+      if(target&&b.team==='seeker'&&c.parkour!=='Low'&&b.group.position.y<=.02&&nearby[0].d<=(c.parkour==='Pro'?8:4)&&Math.random()<(c.parkour==='Pro'?.025:.008))b.vy=c.parkour==='Pro'?6.5:5.2;
+      b.vy=(b.vy||0)-18*dt;b.group.position.y=Math.max(0,b.group.position.y+b.vy*dt);if(b.group.position.y===0)b.vy=0;
+      b.group.position.x=clamp(b.group.position.x+b.vx*spd*dt,-22,22);
+      b.group.position.z=clamp(b.group.position.z+b.vz*spd*dt,-22,22);
+      if(G.phase==='hunt'&&b.team==='seeker')for(const h of [...G.hiders])if(h.alive&&b.group.position.distanceTo(h.group.position)<1.35)tag(b,h)
+    }
+  }
   function updateCamera(dt){const p=G.player,t=new T.Vector3(p.group.position.x,1.3+p.group.position.y,p.group.position.z),cp=G.camPitch,d=5.5,des=new T.Vector3(t.x-Math.sin(G.camYaw)*Math.cos(cp)*d,t.y+Math.sin(cp)*d,t.z-Math.cos(G.camYaw)*Math.cos(cp)*d);G.camera.position.lerp(des,Math.min(1,dt*8));G.camera.lookAt(t)}
   function frame(now){if(dead||!G||!G.running)return;raf=requestAnimationFrame(frame);const dt=Math.min(.04,(now-G.last)/1000||.016);G.last=now;G.time-=dt;if(G.phase==='hide'&&G.time<=0){G.phase='hunt';G.time=c.hunt;$('[data-status]').textContent='HUNT!';$('[data-objective]').textContent='Seekers are loose!';toast('THE HUNT IS ON!');sound(220,'sawtooth')}if(G.phase==='hunt'&&G.time<=0)finish(G.player.team==='hider'&&G.player.alive,'The timer ended!');updatePlayer(dt);updateBots(dt);if(G.tagCooldown>0)G.tagCooldown-=dt;updateCamera(dt);count();$('[data-clock]').textContent=String(Math.floor(Math.max(0,G.time)/60)).padStart(2,'0')+':'+String(Math.floor(Math.max(0,G.time)%60)).padStart(2,'0');renderer.render(scene,camera)}
   G.last=performance.now();raf=requestAnimationFrame(frame);
