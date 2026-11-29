@@ -431,6 +431,8 @@ function newRun() {
 }
 function startRun() {
   clearWorldActors();
+  const arena = G.mapChoice === 'desert' ? { sky: 0xd7b27c, tint: 0xc49b61 } : G.mapChoice === 'cyber' ? { sky: 0x25365a, tint: 0x8291b3 } : { sky: 0x8fd6ff, tint: 0xffffff };
+  G.scene.background.set(arena.sky); G.scene.fog.color.set(arena.sky); if (G.ground?.material?.color) G.ground.material.color.set(arena.tint);
   G.run = newRun(); G.cells = new Map(); G.structs = []; G.zombies = []; G.projs = []; G.bots = []; G.spawnQ = 0; G.spawnT = 0; G.boss = null;
   const P = G.player; P.x = 0; P.z = 6; P.y = 0; P.vy = 0; P.yaw = 0; P.pitch = -0.12; P.hp = P.maxHp = 100; P.dead = false; P.hurtT = 9; P.respawn = 0; P.swingT = 0; P.cool = 0;
   G.slot = 2; G.rot = 0; G.dayness = 1; G.camMode = G.settings.cam === 'first' ? 'first' : 'third'; G.camBlend = G.camMode === 'first' ? 1 : 0;
@@ -1345,6 +1347,7 @@ function bindInput() {
   });
   on(canvas, 'wheel', e => { if (!playing()) return; e.preventDefault(); cycleSlot(e.deltaY > 0 ? 1 : -1); }, { passive: false });
   on(document, 'pointerlockchange', () => { if (!document.pointerLockElement && G.wasLocked && playing()) { showScreen('pause'); } G.wasLocked = !!document.pointerLockElement; });
+  on(root, 'change', e => { const choice = e.target.closest('[data-choice]'); if (choice) { if (choice.dataset.choice === 'map') G.mapChoice = choice.value; if (choice.dataset.choice === 'mode') G.modeChoice = choice.value; } });
   on(root, 'click', e => {
     const s = e.target.closest('[data-slot]'); if (s) { selectSlot(Number(s.dataset.slot)); return; }
     const a = e.target.closest('[data-act]'); if (a) { const v = a.dataset.act; if (v === 'cam') toggleCam(); else if (v === 'shop') openShop(); else if (v === 'fs') toggleFullscreen(); else if (v === 'pause') togglePause(); return; }
