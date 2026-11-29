@@ -9,7 +9,7 @@ const PROPS=[['Cardboard Box','📦',0xb78a52],['Rubber Duck','🦆',0xffd83d],[
 function loadThree(src){if(window.THREE)return Promise.resolve(window.THREE);return new Promise((ok,no)=>{const s=document.createElement('script');s.src=new URL('three.min.js',src||location.href).href;s.onload=()=>window.THREE?ok(window.THREE):no(Error('Three.js missing'));s.onerror=()=>no(Error('Three.js failed'));document.head.append(s)})}
 function mount(area){
  let G=null,raf=0,dead=false;const stats=read();
- area.innerHTML=\`<section class="hs-root"><div class="hs-lobby">
+ area.innerHTML=`<section class="hs-root"><div class="hs-lobby">
  <div class="hs-brand">🕵️ <div><b>GMOD HIDE & SEEK 3D</b><small>JAYDENGAMES · PARTY MODE</small></div></div>
  <p class="hs-intro">Choose your mode and set up your bot lobby.</p>
  <div class="hs-modes"><button class="hs-mode on" data-mode="classic"><b>CLASSIC HIDE & SEEK</b><small>Blocky players · parkour · stunstick</small></button><button class="hs-mode" data-mode="prop"><b>PROP HUNT</b><small>Disguise as objects · freeze · blend in</small></button></div>
@@ -32,7 +32,7 @@ function mount(area){
  <div class="hs-game" hidden><div class="hs-top"><b data-status>HIDE!</b><span data-clock>00:30</span><span data-team>TEAM</span><button data-back>LOBBY</button></div>
  <div class="hs-stage"><canvas class="hs-canvas" aria-label="GMOD Hide and Seek 3D game"></canvas><div class="hs-cross">＋</div><div class="hs-toast" data-toast></div><div class="hs-speech" data-speech></div>
  <div class="hs-touch"><div class="hs-pad"><button data-key="w">▲</button><div><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div></div><div class="hs-actions"><button data-action="jump">JUMP</button><button data-action="crouch">CROUCH</button><button data-action="tag">TAG</button><button data-action="prop">PROP</button><button data-action="taunt">TAUNT</button><button data-action="gadget">GADGET</button></div></div></div>
- <div class="hs-bottom"><span data-objective>Find a hiding spot!</span><span data-count>Hiders: 0</span><button data-resume>RESUME LOOK</button></div></div></section>\`;
+ <div class="hs-bottom"><span data-objective>Find a hiding spot!</span><span data-count>Hiders: 0</span><button data-resume>RESUME LOOK</button></div></div></section>`;
  const $=s=>area.querySelector(s);let mode='classic';const paint=()=>{const d=read();$('[data-stat="roundsWon"]').textContent=d.roundsWon;$('[data-stat="hidersCaught"]').textContent=d.hidersCaught;$('[data-stat="bestSurvivalTime"]').textContent=Math.floor(d.bestSurvivalTime)+'s'};paint();
  area.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;area.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('on',x===b))});
  ['hiders','seekers'].forEach(k=>$('[data-'+k+']').oninput=e=>$('[data-'+k+'out]').textContent=e.target.value);
