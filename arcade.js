@@ -169,30 +169,57 @@
 
   /* ---------- Memory Match ---------- */
   function memory(root, opts) {
-    const symbols = ['🚀', '🎧', '👾', '⭐', '🎮', '💎', '🔥', '🛸']; let timer = null;
-    function start() {
-      clearTimeout(timer); const deck = [...symbols, ...symbols].sort(() => Math.random() - 0.5); let flipped = [], matched = 0, lock = false, moves = 0;
+    const symbols = ['🚀','🎧','👾','⭐','🎮','💎','🔥','🛸','🌈','🍀','🧩','⚡','🪐','🎯','🦊','🐸','🍉','🎲'];
+    let timer = null, gridSize = 4;
+    function start(size) {
+      gridSize = size || gridSize; clearTimeout(timer);
+      const pairCount = gridSize * gridSize / 2;
+      const deck = [...symbols.slice(0, pairCount), ...symbols.slice(0, pairCount)].sort(() => Math.random() - 0.5);
+      let flipped = [], matched = 0, lock = false, moves = 0;
       const best = pass.get().best.memoryMoves;
-      root.innerHTML = `<p class="muted">Find all 8 pairs. Fewer moves = more tokens (10 moves or less pays 50).</p><div class="score" data-r="score">Moves: 0 · Pairs: 0/8${best ? ' · Best: ' + best : ''}</div><div class="memory"></div><button class="action" data-r="restart">Restart</button>`;
-      const b = root.querySelector('.memory'), sc = root.querySelector('[data-r=score]'); root.querySelector('[data-r=restart]').onclick = start;
-      deck.forEach((s, i) => {
-        const x = document.createElement('button'); x.className = 'mem'; x.textContent = '?'; x.setAttribute('aria-label', 'Hidden card');
-        x.onclick = () => {
-          if (lock || x.classList.contains('done') || flipped.includes(i)) return; x.textContent = s; flipped.push(i);
+      root.innerHTML = `<p class="muted">Choose a board size, then match every pair. Larger boards are a bigger challenge.</p>
+        <div class="jg-seg" role="group" aria-label="Board size"><button data-size="4">4 × 4</button><button data-size="6">6 × 6</button></div>
+        <div class="score" data-r="score">Moves: 0 · Pairs: 0/${pairCount}${best ? ' · Best: ' + best : ''}</div>
+        <div class="memory" style="--memory-cols:${gridSize}"></div><button class="action" data-r="restart">Restart</button>`;
+      const board = root.querySelector('.memory'), score = root.querySelector('[data-r=score]');
+      board.style.gridTemplateColumns = `repeat(${gridSize}, minmax(0, 1fr))`;
+      board.style.maxWidth = gridSize === 6 ? '420px' : '300px';
+      root.querySelectorAll('[data-size]').forEach(x => { x.classList.toggle('on', +x.dataset.size === gridSize); x.onclick = () => start(+x.dataset.size); });
+      root.querySelector('[data-r=restart]').onclick = () => start(gridSize);
+      deck.forEach((symbol, index) => {
+        const card = document.createElement('button'); card.className = 'mem'; card.textContent = '?';
+        card.setAttribute('aria-label', 'Hidden card'); card.style.aspectRatio = '1'; card.style.minWidth = '0';
+        card.style.height = gridSize === 6 ? 'auto' : '58px'; card.style.fontSize = gridSize === 6 ? 'clamp(1rem,3vw,1.5rem)' : '1.7rem';
+        card.onclick = () => {
+          if (lock || card.classList.contains('done') || flipped.includes(index)) return;
+          card.textContent = symbol; card.setAttribute('aria-label', symbol); flipped.push(index);
           if (flipped.length === 2) {
-            moves++; lock = true; const [a, z] = flipped;
-            if (deck[a] === deck[z]) { [a, z].forEach(n => b.children[n].classList.add('done')); matched++; lock = false; flipped = []; }
-            else timer = setTimeout(() => { b.children[a].textContent = '?'; b.children[z].textContent = '?'; flipped = []; lock = false; }, 700);
-            sc.textContent = `Moves: ${moves} · Pairs: ${matched}/8`;
-            if (matched === 8) {
-              const nb = pass.best('memoryMoves', moves, true); pass.played(); sc.textContent += nb ? ' · NEW BEST! 🎉' : ' · You won! 🎉';
-              const tk = moves <= 10 ? 50 : moves <= 14 ? 35 : moves <= 18 ? 20 : 10; give(root, opts, 'memory', tk, `Cleared in ${moves} moves`); opts.onEnd?.('memory', moves);
+            moves++; lock = true; const [first, second] = flipped;
+            if (deck[first] === deck[second]) {
+              [first, second].forEach(n => board.children[n].classList.add('done'));
+              matched++; lock = false; flipped = [];
+            } else {
+              timer = setTimeout(() => {
+                [first, second].forEach(n => { board.children[n].textContent = '?'; board.children[n].setAttribute('aria-label','Hidden card'); });
+                flipped = []; lock = false;
+              }, 650);
+            }
+            score.textContent = `Moves: ${moves} · Pairs: ${matched}/${pairCount}`;
+            if (matched === pairCount) {
+              const isBest = pass.best('memoryMoves', moves, true); pass.played();
+              score.textContent += isBest ? ' · NEW BEST! 🎉' : ' · You won! 🎉';
+              const efficiency = moves / pairCount;
+              const tokens = efficiency <= 1.5 ? 60 : efficiency <= 2 ? 45 : efficiency <= 2.5 ? 30 : 15;
+              give(root, opts, 'memory', tokens, `${gridSize}×${gridSize} board cleared in ${moves} moves`);
+              opts.onEnd?.('memory', moves);
             }
           }
-        }; b.appendChild(x);
+        };
+        board.appendChild(card);
       });
     }
-    start(); return () => clearTimeout(timer);
+    start(4);
+    return () => clearTimeout(timer);
   }
 
   /* ---------- Reaction Rush ---------- */
