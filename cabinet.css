@@ -309,3 +309,8 @@ body.sy-theater-open .cab *{transform:none!important;filter:none!important}
 .cab.playing .stk-slot.tr{right:-30px;top:-34px;transform:rotate(10deg) scale(.62)}
 .cab.playing .stk-slot.bl{left:-30px;bottom:-34px;transform:rotate(9deg) scale(.62)}
 .cab.playing .stk-slot.br{right:-30px;bottom:-34px;transform:rotate(-8deg) scale(.62)}
+
+/* Memory Match board sizes */
+.play-area .memory{grid-template-columns:repeat(var(--memory-cols,4),minmax(0,1fr));width:min(100%,420px)}
+.play-area .memory .mem{min-width:0;aspect-ratio:1}
+@media(max-width:420px){.play-area .memory{gap:5px}.play-area .memory .mem{padding:2px}}
