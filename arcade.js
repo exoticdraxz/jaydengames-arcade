@@ -59,64 +59,47 @@
 
   /* ---------- Neon Snake ---------- */
   function snake(root, opts) {
-    root.innerHTML = `<p class="muted">Arrow keys, WASD, swipe, the pad below, or a controller D-pad. Score 5+ to earn tokens.</p>
-      <div class="score" data-r="score">Score: 0 · Best: ${pass.get().best.snake}</div>
-      <canvas width="400" height="320" class="jg-canvas" aria-label="Snake board"></canvas>
-      <div class="jg-dpad" aria-label="Direction pad"><button data-d="up" aria-label="Up">▲</button><button data-d="left" aria-label="Left">◀</button><button data-d="down" aria-label="Down">▼</button><button data-d="right" aria-label="Right">▶</button></div>
-      <button class="action" data-r="restart">Restart</button>`;
-    const c = root.querySelector('canvas'), ctx = c.getContext('2d'), label = root.querySelector('[data-r=score]');
-    const size = 20, cols = 20, rows = 16; let timer = null, raf = 0, body, dir, next, food, score, started, dead;
-    const DIRS = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
-    function place() { do { food = { x: Math.floor(Math.random() * cols), y: Math.floor(Math.random() * rows) }; } while (body.some(p => p.x === food.x && p.y === food.y)); }
-    function reset() {
-      clearInterval(timer); timer = null; body = [{ x: 8, y: 8 }, { x: 7, y: 8 }, { x: 6, y: 8 }]; dir = { x: 1, y: 0 }; next = dir; food = { x: 14, y: 8 }; score = 0; started = false; dead = false;
-      label.textContent = `Score: 0 · Best: ${pass.get().best.snake}`; draw(); banner('PRESS A DIRECTION');
+    let arena='classic',skin='cyan';
+    const skins={cyan:['#35e7ff','#168ca5'],pink:['#ff3dbb','#a92c87'],lime:['#b8ff3b','#5b9e24'],gold:['#ffd23f','#b77d18']};
+    root.innerHTML='<p class="muted">Arrow keys, WASD, swipe, D-pad or controller. Collect power-ups and beat your high score.</p>'+
+      '<div class="jg-seg"><label>Arena <select data-arena><option value="classic">Classic Open</option><option value="maze">Maze Walls</option><option value="portal">Portal Edges</option><option value="moving">Moving Barriers</option></select></label>'+
+      '<label>Skin <select data-skin><option value="cyan">Neon Cyan</option><option value="pink">Hot Pink</option><option value="lime">Lime</option><option value="gold">Gold</option></select></label></div>'+
+      '<div class="score" data-r="score">Score: 0 · Best: '+pass.get().best.snake+'</div>'+
+      '<canvas width="400" height="320" class="jg-canvas" aria-label="Snake board"></canvas>'+
+      '<p class="muted" data-r="power">Power-ups: 🛡 Shield · 🐌 Slow-Mo · 🧲 Food Magnet · ✖2 Double Score</p>'+
+      '<div class="jg-dpad" aria-label="Direction pad"><button data-d="up">▲</button><button data-d="left">◀</button><button data-d="down">▼</button><button data-d="right">▶</button></div><button class="action" data-r="restart">Restart</button>';
+    const c=root.querySelector('canvas'),ctx=c.getContext('2d'),label=root.querySelector('[data-r=score]'),powerLabel=root.querySelector('[data-r=power]');
+    const size=20,cols=20,rows=16,DIRS={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
+    let timer=null,raf=0,body,dir,next,food,bonus,score,started,dead,shield,slowTicks,magnet,doubleTicks,foods,barrierX;
+    const obstacles=()=>arena==='maze'?Array.from({length:12},(_,i)=>({x:4+(i%4)*4,y:2+Math.floor(i/4)*4})):arena==='moving'?[{x:barrierX,y:7},{x:barrierX,y:8}]:[];
+    function place(){let tries=0;do{const range=magnet?4:cols;food={x:magnet?Math.max(0,Math.min(cols-1,body[0].x+Math.floor(Math.random()*range)-Math.floor(range/2))):Math.floor(Math.random()*cols),y:magnet?Math.max(0,Math.min(rows-1,body[0].y+Math.floor(Math.random()*range)-Math.floor(range/2))):Math.floor(Math.random()*rows)};tries++}while((body.some(p=>p.x===food.x&&p.y===food.y)||obstacles().some(p=>p.x===food.x&&p.y===food.y))&&tries<100)}
+    function placeBonus(){const types=['shield','slow','magnet','double'];let p;do{p={x:Math.floor(Math.random()*cols),y:Math.floor(Math.random()*rows),type:types[Math.floor(Math.random()*types.length)]}}while(body.some(q=>q.x===p.x&&q.y===p.y));bonus=p}
+    function reset(){clearInterval(timer);timer=null;body=[{x:8,y:8},{x:7,y:8},{x:6,y:8}];dir={x:1,y:0};next=dir;score=0;started=false;dead=false;shield=false;slowTicks=0;magnet=false;doubleTicks=0;foods=0;barrierX=9;bonus=null;place();label.textContent='Score: 0 · Best: '+pass.get().best.snake;draw();banner('PRESS A DIRECTION')}
+    function draw(){ctx.fillStyle='#07101c';ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle='#10213a';ctx.beginPath();for(let x=0;x<=cols;x++){ctx.moveTo(x*size,0);ctx.lineTo(x*size,c.height)}for(let y=0;y<=rows;y++){ctx.moveTo(0,y*size);ctx.lineTo(c.width,y*size)}ctx.stroke();
+      obstacles().forEach(p=>{ctx.fillStyle='#53657f';ctx.fillRect(p.x*size,p.y*size,size,size)});
+      ctx.fillStyle='#ff3dbb';ctx.fillRect(food.x*size+4,food.y*size+4,12,12);
+      if(bonus){ctx.fillStyle=({shield:'#35e7ff',slow:'#a9b6c9',magnet:'#ff8bd8',double:'#ffd23f'})[bonus.type];ctx.beginPath();ctx.arc(bonus.x*size+10,bonus.y*size+10,8,0,Math.PI*2);ctx.fill()}
+      body.forEach((p,i)=>{ctx.fillStyle=i?skins[skin][1]:skins[skin][0];ctx.fillRect(p.x*size+2,p.y*size+2,16,16)});
+      if(shield){ctx.strokeStyle='#35e7ff';ctx.lineWidth=3;ctx.strokeRect(body[0].x*size+1,body[0].y*size+1,18,18)}
     }
-    function draw() {
-      ctx.fillStyle = '#07101c'; ctx.fillRect(0, 0, c.width, c.height); ctx.strokeStyle = '#10213a'; ctx.beginPath();
-      for (let x = 0; x <= cols; x++) { ctx.moveTo(x * size, 0); ctx.lineTo(x * size, c.height); }
-      for (let y = 0; y <= rows; y++) { ctx.moveTo(0, y * size); ctx.lineTo(c.width, y * size); }
-      ctx.stroke(); ctx.fillStyle = '#ff3dbb'; ctx.fillRect(food.x * size + 4, food.y * size + 4, 12, 12);
-      body.forEach((p, i) => { ctx.fillStyle = i ? '#168ca5' : '#35e7ff'; ctx.fillRect(p.x * size + 2, p.y * size + 2, 16, 16); });
+    function banner(t){ctx.fillStyle='rgba(0,0,0,.58)';ctx.fillRect(0,130,c.width,44);ctx.fillStyle='#fff';ctx.font='900 22px system-ui,Arial';ctx.textAlign='center';ctx.fillText(t,c.width/2,160);ctx.textAlign='left'}
+    function over(win){dead=true;clearInterval(timer);timer=null;draw();banner(win?'YOU WIN!':'GAME OVER · Restart');pass.played();const nb=score>0&&pass.best('snake',score);let tk=score>=5?Math.max(10,Math.min(50,score*2)):0;if(nb&&score>=5)tk=Math.min(60,tk+10);label.textContent='Score: '+score+' · Best: '+pass.get().best.snake+(nb?' · NEW BEST!':'');if(tk)give(root,opts,'snake',tk,nb?'New Snake best: '+score:'Snake score '+score);opts.onEnd?.('snake',score)}
+    function tick(){if(slowTicks>0){slowTicks--;if(slowTicks%2===0)return}dir=next;let hd={x:body[0].x+dir.x,y:body[0].y+dir.y};if(arena==='portal'){hd.x=(hd.x+cols)%cols;hd.y=(hd.y+rows)%rows}
+      const hitEdge=hd.x<0||hd.y<0||hd.x>=cols||hd.y>=rows,hitBody=body.some((p,i)=>(i<body.length-1)&&p.x===hd.x&&p.y===hd.y),hitWall=obstacles().some(p=>p.x===hd.x&&p.y===hd.y);
+      if(hitEdge||hitBody||hitWall){if(shield){shield=false;if(hitEdge){hd.x=(hd.x+cols)%cols;hd.y=(hd.y+rows)%rows}else if(hitWall){const obs=obstacles().find(p=>p.x===hd.x&&p.y===hd.y);if(obs)hd={x:hd.x+dir.x,y:hd.y+dir.y}}}else return over(false)}
+      body.unshift(hd);if(hd.x===food.x&&hd.y===food.y){score+=doubleTicks>0?2:1;if(doubleTicks>0)doubleTicks--;foods++;if(foods%4===0)placeBonus();place()}else body.pop();
+      if(bonus&&hd.x===bonus.x&&hd.y===bonus.y){if(bonus.type==='shield')shield=true;if(bonus.type==='slow')slowTicks=18;if(bonus.type==='magnet'){magnet=true;place()}if(bonus.type==='double')doubleTicks=3;powerLabel.textContent='Power-up: '+bonus.type.toUpperCase()+' activated';bonus=null}
+      if(arena==='moving'&&Math.random()<.3)barrierX=barrierX===9?10:9;
+      label.textContent='Score: '+score+' · Best: '+pass.get().best.snake+(shield?' · 🛡':'')+(doubleTicks?' · x2':'');draw();
     }
-    function banner(t) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 130, c.width, 44); ctx.fillStyle = '#fff'; ctx.font = '900 22px system-ui, Arial'; ctx.textAlign = 'center'; ctx.fillText(t, c.width / 2, 160); ctx.textAlign = 'left'; }
-    function over(win) {
-      dead = true; clearInterval(timer); timer = null; draw(); banner(win ? 'YOU WIN!' : 'GAME OVER · A / Restart');
-      pass.played(); const nb = score > 0 && pass.best('snake', score);
-      let tk = score >= 5 ? Math.max(10, Math.min(50, score * 2)) : 0; if (nb && score >= 5) tk = Math.min(60, tk + 10);
-      label.textContent = `Score: ${score} · Best: ${pass.get().best.snake}${nb ? ' · NEW BEST!' : ''}`;
-      if (tk) give(root, opts, 'snake', tk, nb ? `New Snake best: ${score}` : `Snake score ${score}`);
-      opts.onEnd?.('snake', score);
-    }
-    function tick() {
-      dir = next; const hd = { x: body[0].x + dir.x, y: body[0].y + dir.y }, eat = hd.x === food.x && hd.y === food.y;
-      if (hd.x < 0 || hd.y < 0 || hd.x >= cols || hd.y >= rows || body.some((p, i) => (eat || i < body.length - 1) && p.x === hd.x && p.y === hd.y)) return over(false);
-      body.unshift(hd);
-      if (eat) { score++; label.textContent = `Score: ${score} · Best: ${pass.get().best.snake}`; if (body.length === cols * rows) return over(true); place(); } else body.pop();
-      draw();
-    }
-    function steer(name) {
-      if (dead) return; const d = DIRS[name]; if (!d) return;
-      if (d.x === -dir.x && d.y === -dir.y) return; next = d;
-      if (!started) { started = true; timer = setInterval(() => { if (!document.hidden) tick(); }, 125); }
-    }
-    const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right' };
-    function key(e) { const k = KEYS[e.key]; if (!k || !root.isConnected) return; if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return; e.preventDefault(); if (dead && e.key.startsWith('Arrow')) return; steer(k); }
-    document.addEventListener('keydown', key);
-    root.querySelectorAll('[data-d]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); steer(b.dataset.d); }));
-    root.querySelector('[data-r=restart]').onclick = reset;
-    let sx = 0, sy = 0; c.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, { passive: true });
-    c.addEventListener('touchend', e => { const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return; steer(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')); }, { passive: true });
-    let prevA = false;
-    function poll() {
-      raf = requestAnimationFrame(poll);
-      const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []; const p = pads[0]; if (!p) return;
-      const bt = i => !!(p.buttons[i] && p.buttons[i].pressed), ax = p.axes[0] || 0, ay = p.axes[1] || 0;
-      if (bt(12) || ay < -0.6) steer('up'); else if (bt(13) || ay > 0.6) steer('down'); else if (bt(14) || ax < -0.6) steer('left'); else if (bt(15) || ax > 0.6) steer('right');
-      const a = bt(0); if (a && !prevA && dead) reset(); prevA = a;
-    }
-    poll(); reset();
-    return () => { clearInterval(timer); cancelAnimationFrame(raf); document.removeEventListener('keydown', key); };
+    function steer(name){if(dead)return;const d=DIRS[name];if(!d||d.x===-dir.x&&d.y===-dir.y)return;next=d;if(!started){started=true;timer=setInterval(()=>{if(!document.hidden)tick()},125)}}
+    const KEYS={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right',W:'up',S:'down',A:'left',D:'right'};
+    function key(e){const k=KEYS[e.key];if(!k||!root.isConnected||/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName||''))return;e.preventDefault();steer(k)}
+    document.addEventListener('keydown',key);root.querySelectorAll('[data-d]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();steer(b.dataset.d)}));
+    root.querySelector('[data-r=restart]').onclick=reset;root.querySelector('[data-arena]').onchange=e=>{arena=e.target.value;reset()};root.querySelector('[data-skin]').onchange=e=>{skin=e.target.value;draw()};
+    let sx=0,sy=0;c.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});c.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;steer(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'))},{passive:true});
+    let prevA=false;function poll(){raf=requestAnimationFrame(poll);const p=(navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[])[0];if(!p)return;const bt=i=>!!(p.buttons[i]&&p.buttons[i].pressed),ax=p.axes[0]||0,ay=p.axes[1]||0;if(bt(12)||ay<-.6)steer('up');else if(bt(13)||ay>.6)steer('down');else if(bt(14)||ax<-.6)steer('left');else if(bt(15)||ax>.6)steer('right');const a=bt(0);if(a&&!prevA&&dead)reset();prevA=a}
+    poll();reset();return()=>{clearInterval(timer);cancelAnimationFrame(raf);document.removeEventListener('keydown',key)};
   }
 
   /* ---------- Tic-Tac-Toe (vs CPU or 2 players) ---------- */
