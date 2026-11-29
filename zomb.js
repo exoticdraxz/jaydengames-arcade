@@ -193,11 +193,17 @@ const ZOMBIES = {
   phantom: { name: 'Aura-Stealing Phantom', hp: 70, speed: 2.8, dmg: 10, rate: 0.9, size: 1, skin: 0x4a148c, shirt: 0x12001f, pants: 0x12001f, eye: 0xe040fb, glowEye: true, ghost: true, score: 18, gold: 2, steal: 6 },
   tank: { name: 'Rage-Bait Tank', hp: 260, speed: 1.4, dmg: 30, rate: 1.4, size: 1.45, skin: 0x558b2f, shirt: 0x455a64, pants: 0x263238, eye: 0xffab00, armor: 0x90a4ae, score: 30, gold: 4, targetsTowers: true },
   glitch: { name: 'GLITCH GREMLIN', hp: 145, speed: 3.2, dmg: 16, rate: 0.8, size: 1.05, skin: 0x8e5bff, shirt: 0x00bcd4, pants: 0x15152b, eye: 0x35e7ff, glowEye: true, ghost: true, score: 45, gold: 6, steal: 10 },
+  riot: { name: 'SHIELDED RIOT ZOMBIE', hp: 310, speed: 1.65, dmg: 26, rate: 1.1, size: 1.35, skin: 0x78909c, shirt: 0x263238, pants: 0x17252b, eye: 0xff5252, armor: 0xb0bec5, score: 55, gold: 8, targetsTowers: true },
+  acid: { name: 'ACID SPITTER', hp: 115, speed: 1.8, dmg: 9, rate: 1.4, size: 1.0, skin: 0x9ccc65, shirt: 0x33691e, pants: 0x1b5e20, eye: 0xc6ff00, glowEye: true, score: 38, gold: 5 },
+  teleporter: { name: 'TELEPORTER', hp: 155, speed: 2.5, dmg: 19, rate: 0.9, size: 1.05, skin: 0x4dd0e1, shirt: 0x263238, pants: 0x1a237e, eye: 0x80deea, glowEye: true, ghost: true, score: 48, gold: 7 },
+  acidking: { name: 'ACID KING', boss: true, hp: 6800, speed: 1.35, dmg: 48, rate: 1.2, size: 3.2, skin: 0x9ccc65, shirt: 0x33691e, pants: 0x1b5e20, eye: 0xdfff00, glowEye: true, aura: true, score: 1300, gold: 320, shoots: true },
+  riotking: { name: 'RIOT TITAN', boss: true, hp: 9800, speed: 1.2, dmg: 85, rate: 1.4, size: 3.7, skin: 0x78909c, shirt: 0x263238, pants: 0x17252b, eye: 0xff5252, armor: 0xb0bec5, spikes: true, score: 1800, gold: 450, targetsTowers: true },
+  telelord: { name: 'TELEPORT OVERLORD', boss: true, hp: 12500, speed: 1.55, dmg: 75, rate: 1.1, size: 3.5, skin: 0x4dd0e1, shirt: 0x1a237e, pants: 0x0d133d, eye: 0x80deea, glowEye: true, aura: true, score: 2200, gold: 600, shoots: true },
   rizzler: { name: 'THE RIZZLER KING', boss: true, hp: 2400, speed: 1.7, dmg: 40, rate: 1.2, size: 2.6, skin: 0x8bc34a, shirt: 0x6a1b9a, pants: 0x1a237e, eye: 0x111111, crown: true, shades: true, score: 500, gold: 120 },
   megalodon: { name: 'OHIO MEGALODON BRUTE', boss: true, hp: 5200, speed: 1.5, dmg: 90, rate: 1.5, size: 3.1, skin: 0x546e7a, shirt: 0x37474f, pants: 0x263238, eye: 0xff1744, glowEye: true, spikes: true, score: 900, gold: 220, oneShotT1: true },
   omega: { name: 'OMEGA BRAINROT OVERLORD', boss: true, hp: 9000, speed: 1.3, dmg: 70, rate: 1.3, size: 3.6, skin: 0xff3dbb, shirt: 0x1a0033, pants: 0x0d001a, eye: 0x35e7ff, glowEye: true, aura: true, score: 1600, gold: 400, shoots: true }
 };
-function bossFor(wave) { return wave % 5 ? null : wave === 5 ? 'rizzler' : wave === 10 ? 'megalodon' : 'omega'; }
+function bossFor(wave) { if (wave % 5) return null; return ({ 5: 'rizzler', 10: 'megalodon', 15: 'omega', 20: 'acidking', 25: 'riotking', 30: 'telelord' })[wave] || 'omega'; }
 const QUALITY = {
   Low: { pr: 0.75, shadows: false, shadowMap: 512, fog: 46, grassDetail: 0.4 },
   Medium: { pr: 1, shadows: true, shadowMap: 1024, fog: 62, grassDetail: 0.8 },
@@ -366,9 +372,11 @@ function buildWorld() {
   const sc = G.sun.shadow.camera; sc.left = -30; sc.right = 30; sc.top = 30; sc.bottom = -30; sc.near = 1; sc.far = 140; G.sun.shadow.bias = -0.0008;
   S.add(G.sun); S.add(G.sun.target);
   // ground: checker grass texture
+  const palette = G.mapChoice === 'desert' ? { sky: 0xd7b27c, ground: '#c49b61', alt: '#b88b53', flecks: ['#d8b77e', '#a87945'] } : G.mapChoice === 'cyber' ? { sky: 0x25365a, ground: '#34445e', alt: '#29364f', flecks: ['#35e7ff', '#7d56c2'] } : { sky: 0x8fd6ff, ground: '#5fbf3f', alt: '#58b53a', flecks: ['#6ccc48', '#4fa833'] };
+  G.scene.background = new THREE.Color(palette.sky); G.scene.fog.color.set(palette.sky);
   const gtex = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#5fbf3f'; g.fillRect(0, 0, w, h); g.fillStyle = '#58b53a'; g.fillRect(0, 0, w / 2, h / 2); g.fillRect(w / 2, h / 2, w / 2, h / 2);
-    for (let i = 0; i < 260; i++) { g.fillStyle = Math.random() < 0.5 ? '#6ccc48' : '#4fa833'; g.fillRect(Math.random() * w, Math.random() * h, 3, 6); }
+    g.fillStyle = palette.ground; g.fillRect(0, 0, w, h); g.fillStyle = palette.alt; g.fillRect(0, 0, w / 2, h / 2); g.fillRect(w / 2, h / 2, w / 2, h / 2);
+    for (let i = 0; i < 260; i++) { g.fillStyle = Math.random() < 0.5 ? palette.flecks[0] : palette.flecks[1]; g.fillRect(Math.random() * w, Math.random() * h, 3, 6); }
   });
   gtex.wrapS = gtex.wrapT = THREE.RepeatWrapping; gtex.repeat.set(MAP_R, MAP_R); gtex.magFilter = THREE.NearestFilter;
   G.ground = new THREE.Mesh(new THREE.PlaneGeometry(MAP_R * 2 + 40, MAP_R * 2 + 40), new THREE.MeshLambertMaterial({ map: gtex }));
@@ -423,6 +431,8 @@ function newRun() {
 }
 function startRun() {
   clearWorldActors();
+  const arena = G.mapChoice === 'desert' ? { sky: 0xd7b27c, tint: 0xc49b61 } : G.mapChoice === 'cyber' ? { sky: 0x25365a, tint: 0x8291b3 } : { sky: 0x8fd6ff, tint: 0xffffff };
+  G.scene.background.set(arena.sky); G.scene.fog.color.set(arena.sky); if (G.ground?.material?.color) G.ground.material.color.set(arena.tint);
   G.run = newRun(); G.cells = new Map(); G.structs = []; G.zombies = []; G.projs = []; G.bots = []; G.spawnQ = 0; G.spawnT = 0; G.boss = null;
   const P = G.player; P.x = 0; P.z = 6; P.y = 0; P.vy = 0; P.yaw = 0; P.pitch = -0.12; P.hp = P.maxHp = 100; P.dead = false; P.hurtT = 9; P.respawn = 0; P.swingT = 0; P.cool = 0;
   G.slot = 2; G.rot = 0; G.dayness = 1; G.camMode = G.settings.cam === 'first' ? 'first' : 'third'; G.camBlend = G.camMode === 'first' ? 1 : 0;
@@ -472,6 +482,7 @@ function canPlace(type, cx, cz) {
   return { ok: true };
 }
 function placeStructure(type, cx, cz, rot, free) {
+  if (G.modeChoice === 'nowalls' && type === 'wall') { toast('No-Walls challenge: walls are disabled', 'warn'); G.sound.play('deny'); return null; }
   const chk = canPlace(type, cx, cz); if (!chk.ok) { toast(chk.why, 'warn'); G.sound.play('deny'); return null; }
   if (!free && type !== 'stash' && !pay(BUILD[type].cost)) return null;
   const s = { type, cx, cz, x: cellCenter(cx), z: cellCenter(cz), tier: 1, rot: rot || 0, hp: BUILD[type].hp[1], max: BUILD[type].hp[1], cd: rand(0, 0.5), t: 0 };
@@ -644,7 +655,7 @@ function spawnZombie(kind, x, z) {
   return zb;
 }
 function hurtZombie(z, dmg, fx, fz) {
-  if (z.dead) return; z.hp -= dmg; z.hitT = 0.12; setHp(z.bar, z.hp / z.max); z.bar.visible = true;
+  if (z.dead) return; if (z.kind === 'riot' || z.kind === 'riotking') dmg *= 0.62; z.hp -= dmg; z.hitT = 0.12; setHp(z.bar, z.hp / z.max); z.bar.visible = true;
   if (fx !== undefined && !z.def.boss) { const dx = z.x - fx, dz = z.z - fz, d = Math.hypot(dx, dz) || 1; moveWithCollide(z, dx / d * 0.35, dz / d * 0.35, 0.35 * z.def.size); }
   popup(String(Math.round(dmg)), z.x, 2.2 * z.def.size + 0.4, z.z, z.def.boss ? '#ffd23f' : '#ffffff', true);
   if (z === G.boss) bossBar(z);
@@ -684,12 +695,17 @@ function updateZombies(dt) {
   const P = G.player;
   for (const z of G.zombies) {
     if (z.dead) continue; z.t += dt; z.cd -= dt;
-    const def = z.def, r = 0.35 * def.size, tg = zombieTarget(z);
+    const def = z.def, r = 0.35 * def.size; let tg = zombieTarget(z); z.abil -= dt;
+    if (z.kind === 'acid' && z.abil <= 0 && tg && tg.player && dist2(z.x, z.z, P.x, P.z) < 400) { z.abil = 4.5; const dir = new THREE.Vector3(P.x - z.x, P.y + 1 - 1.5, P.z - z.z).normalize(); spawnProj('orb', new THREE.Vector3(z.x, 1.5, z.z), dir.multiplyScalar(11), 18, 'boss'); G.sound.play('zap'); }
+    if (z.kind === 'teleporter' && z.abil <= 0 && tg && tg.player && dist2(z.x, z.z, P.x, P.z) < 625) { z.abil = 6; const a = Math.random() * Math.PI * 2; z.x = P.x + Math.cos(a) * 4; z.z = P.z + Math.sin(a) * 4; z.c.root.position.set(z.x, 0, z.z); burst(z.x, 1, z.z, 0x35e7ff, 10); G.sound.play('zap'); }
     let moving = 0;
     // boss abilities
     if (def.boss) {
-      z.abil -= dt;
       if (z.kind === 'rizzler' && z.abil <= 0) { z.abil = 7; for (let i = 0; i < 3; i++) spawnZombie(pick(['walker', 'sprinter']), z.x + rand(-2, 2), z.z + rand(-2, 2)); popup('MINIONS!', z.x, 7, z.z, '#ffd23f'); G.sound.play('groan'); }
+      if ((z.kind === 'acidking' || z.kind === 'telelord') && z.abil <= 0) { z.abil = z.kind === 'acidking' ? 3.2 : 2.6; const target = P.dead ? stash() : { x: P.x, z: P.z }; if (target) { const dir = new THREE.Vector3(target.x - z.x, 1 - 5.5, target.z - z.z).normalize(); spawnProj('orb', new THREE.Vector3(z.x, 5.5, z.z), dir.multiplyScalar(z.kind === 'telelord' ? 19 : 14), z.kind === 'telelord' ? 78 : 54, 'boss'); G.sound.play('zap'); } }
+      if (z.kind === 'riotking' && z.abil <= 0) { z.abil = 8; for (let i = 0; i < 2; i++) spawnZombie('riot', z.x + rand(-3, 3), z.z + rand(-3, 3)); popup('RIOT BACKUP!', z.x, 8, z.z, '#ffd23f'); G.sound.play('groan'); }
+      z.teleT = (z.teleT === undefined ? 4 : z.teleT) - dt;
+      if (z.kind === 'telelord' && z.teleT <= 0) { z.teleT = 7; const a = Math.random() * Math.PI * 2; z.x = P.x + Math.cos(a) * 8; z.z = P.z + Math.sin(a) * 8; z.c.root.position.set(z.x, 0, z.z); burst(z.x, 1, z.z, 0x35e7ff, 18); G.sound.play('zap'); }
       if (z.kind === 'omega' && z.abil <= 0) {
         z.abil = 2.6; let best = null, bd = 22 * 22;
         for (const s of G.structs) if (s.type !== 'wall' && s.type !== 'spike') { const d = dist2(z.x, z.z, s.x, s.z); if (d < bd) { bd = d; best = s; } }
@@ -842,11 +858,11 @@ function updatePops(dt) {
 }
 /* ---------- Day / night + waves ---------- */
 function waveCount(w) { return Math.round(5 + w * 3.2); }
-function waveMix(w) { const m = ['walker', 'walker', 'walker']; if (w >= 2) m.push('sprinter', 'sprinter'); if (w >= 3) m.push('phantom'); if (w >= 4) m.push('tank'); if (w >= 7) m.push('sprinter', 'phantom', 'tank'); if (w >= 15) m.push('glitch', 'glitch'); if (w >= 20) m.push('glitch', 'tank'); return m; }
+function waveMix(w) { const m = ['walker', 'walker', 'walker']; if (w >= 2) m.push('sprinter', 'sprinter'); if (w >= 3) m.push('phantom'); if (w >= 4) m.push('tank'); if (w >= 6) m.push('acid'); if (w >= 8) m.push('riot'); if (w >= 12) m.push('teleporter'); if (w >= 15) m.push('glitch', 'glitch'); if (w >= 20) m.push('glitch', 'tank', 'acid'); if (w >= 25) m.push('riot', 'teleporter'); return m; }
 function startNight() {
-  const R = G.run; R.phase = 'night'; R.timer = NIGHT_LEN; R.wave++;
+  const R = G.run; R.phase = 'night'; R.timer = G.modeChoice === 'fastnight' ? Math.round(NIGHT_LEN * 0.65) : NIGHT_LEN; R.wave++;
   G.spawnQ = waveCount(R.wave); G.spawnT = 1;
-  const b = bossFor(R.wave);
+  const b = G.modeChoice === 'bossrush' ? (R.wave % 3 === 1 ? 'rizzler' : R.wave % 3 === 2 ? 'acidking' : 'telelord') : bossFor(R.wave);
   banner(`WAVE ${R.wave} INCOMING!`, b ? `⚠️ BOSS: ${ZOMBIES[b].name}` : `${G.spawnQ} zombies are coming for your Gold Stash`, 'night', 3.5);
   G.sound.play(b ? 'boss' : 'night'); G.pad.rumble(0.5, 300);
   if (b) { const a = Math.random() * Math.PI * 2; spawnZombie(b, Math.cos(a) * (MAP_R - 2), Math.sin(a) * (MAP_R - 2)); }
@@ -1142,6 +1158,7 @@ function renderScreen(kind) {
       <div class="zr-logo"><span>ZOMB</span><span class="io">.io</span><span class="d">3D</span></div>
       <div class="zr-tag">Gather. Build. Survive the night.</div>
       <div class="zr-best"><span>🏆 Best Wave <b>${S.bestWave}</b></span><span>🧟 Zombies <b>${fmt(S.totalKills)}</b></span><span>🎟️ Tokens <b>${fmt(tokenBalance())}</b></span>${S.goldenTrophy ? '<span class="gold">🏆 Golden Trophy</span>' : ''}</div>
+      <div class="zr-set"><label>ARENA <select data-choice="map"><option value="grasslands" ${G.mapChoice === 'grasslands' ? 'selected' : ''}>🌿 Grasslands</option><option value="desert" ${G.mapChoice === 'desert' ? 'selected' : ''}>🏜️ Desert Outpost</option><option value="cyber" ${G.mapChoice === 'cyber' ? 'selected' : ''}>🌆 Cyber Ruin</option></select></label><label>CHALLENGE <select data-choice="mode"><option value="standard" ${G.modeChoice === 'standard' ? 'selected' : ''}>Standard</option><option value="nowalls" ${G.modeChoice === 'nowalls' ? 'selected' : ''}>No-Walls</option><option value="fastnight" ${G.modeChoice === 'fastnight' ? 'selected' : ''}>Fast-Night</option><option value="bossrush" ${G.modeChoice === 'bossrush' ? 'selected' : ''}>Boss-Rush</option></select></label></div>
       <div class="zr-menu">
         <button class="zr-btn go" data-do="play" data-nav>▶ PLAY</button>
         <button class="zr-btn" data-do="howto" data-nav>🎮 HOW TO PLAY</button>
@@ -1330,9 +1347,11 @@ function bindInput() {
   });
   on(canvas, 'wheel', e => { if (!playing()) return; e.preventDefault(); cycleSlot(e.deltaY > 0 ? 1 : -1); }, { passive: false });
   on(document, 'pointerlockchange', () => { if (!document.pointerLockElement && G.wasLocked && playing()) { showScreen('pause'); } G.wasLocked = !!document.pointerLockElement; });
+  on(root, 'change', e => { const choice = e.target.closest('[data-choice]'); if (choice) { if (choice.dataset.choice === 'map') G.mapChoice = choice.value; if (choice.dataset.choice === 'mode') G.modeChoice = choice.value; } });
   on(root, 'click', e => {
     const s = e.target.closest('[data-slot]'); if (s) { selectSlot(Number(s.dataset.slot)); return; }
     const a = e.target.closest('[data-act]'); if (a) { const v = a.dataset.act; if (v === 'cam') toggleCam(); else if (v === 'shop') openShop(); else if (v === 'fs') toggleFullscreen(); else if (v === 'pause') togglePause(); return; }
+    const choice = e.target.closest('[data-choice]'); if (choice) { if (choice.dataset.choice === 'map') G.mapChoice = choice.value; if (choice.dataset.choice === 'mode') G.modeChoice = choice.value; return; }
     const d = e.target.closest('[data-do]'); if (d && !d.disabled) screenAction(d.dataset.do, d.dataset.v, d);
   });
   on(document, 'fullscreenchange', () => setTimeout(resize, 50));
@@ -1485,7 +1504,7 @@ function mount(area) {
 }
 function init(area) {
   const root = buildUI(area);
-  G = { root, clock: 0, dt: 0, settings: loadJSON(SET_KEY, DEFAULT_SETTINGS), stats: loadStats(), inputMode: 'kbm', pops: [], parts: [], structs: [], zombies: [], projs: [], bots: [], cells: new Map(), screen: null, tut: { harvested: false }, shake: 0, dayness: 0.2 };
+  G = { root, clock: 0, dt: 0, settings: loadJSON(SET_KEY, DEFAULT_SETTINGS), stats: loadStats(), inputMode: 'kbm', pops: [], parts: [], structs: [], zombies: [], projs: [], bots: [], cells: new Map(), screen: null, tut: { harvested: false }, shake: 0, dayness: 0.2, mapChoice: 'grasslands', modeChoice: 'standard' };
   G.sound = new Sound(G.settings);
   G.pad = new Pad({ connect: b => { toast(`🎮 ${b === 'ps' ? 'PlayStation' : b === 'switch' ? 'Switch' : 'Xbox'} controller connected`, 'good'); setInputMode('pad'); }, disconnect: () => { toast('🎮 Controller disconnected', 'warn'); setInputMode('kbm'); }, activity: () => setInputMode('pad') });
   const _rumble = G.pad.rumble.bind(G.pad); G.pad.rumble = (s, ms) => { if (G && G.settings.rumble) _rumble(s, ms); };

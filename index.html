@@ -15,18 +15,19 @@ AC.prototype.resume=function(){return window.__jgAudio.muted?Promise.resolve():r
 function P(o){var c=o===undefined?new AC():new AC(o);list.push(c);if(window.__jgAudio.muted){try{c.suspend()}catch(e){}}return c}
 P.prototype=AC.prototype;window.AudioContext=P;if(window.webkitAudioContext)window.webkitAudioContext=P;})();
 </script>
-<link rel="stylesheet" href="./tycoon.css?v=11">
-<link rel="stylesheet" href="./zomb.css?v=3">
-<link rel="stylesheet" href="./cabinet.css?v=4">
+<link rel="stylesheet" href="./tycoon.css?v=12">
+<link rel="stylesheet" href="./zomb.css?v=4">
+<link rel="stylesheet" href="./cabinet.css?v=5">
 <link rel="stylesheet" href="./portal-upgrades.css?v=1">
+<link rel="stylesheet" href="./hideandseek.css?v=3" data-hscss="1">
 </head>
 <body class="cab-page">
 <div class="cab-floor" aria-hidden="true"></div>
 <main class="cab-wrap" id="cabinet">
 <noscript><p style="padding:40px;text-align:center">The JaydenGames Arcade needs JavaScript to power on.</p></noscript>
 </main>
-<script src="./arcade.js?v=13"></script>
-<script src="./cabinet.js?v=3"></script>
+<script src="./arcade.js?v=14"></script>
+<script src="./cabinet.js?v=8"></script>
 <script src="./portal-upgrades.js?v=1"></script>
 </body>
 </html>

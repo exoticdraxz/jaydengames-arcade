@@ -32,7 +32,10 @@ const PRODUCTS = [
   { id: 'headphones', name: 'Headphones', lic: 3, cost: 55, value: 95, per: 4, color: 0xff7a1a, accent: 0x222222, shape: 'headphones' },
   { id: 'console', name: 'Game Console', lic: 3, cost: 190, value: 310, per: 3, color: 0x1f2233, accent: 0x35e7ff, shape: 'console' },
   { id: 'watch', name: 'Luxury Watch', lic: 4, cost: 320, value: 560, per: 3, color: 0xffcf4a, accent: 0x1b1b1b, shape: 'watch' },
-  { id: 'grail', name: 'Grail Watch', lic: 4, cost: 650, value: 1250, per: 2, color: 0xbff4ff, accent: 0xffffff, shape: 'watch', rare: true }
+  { id: 'grail', name: 'Grail Watch', lic: 4, cost: 650, value: 1250, per: 2, color: 0xbff4ff, accent: 0xffffff, shape: 'watch', rare: true },
+  { id: 'retroconsole', name: 'Retro Game Console', category: 'Retro Tech', lic: 3, cost: 240, value: 410, per: 3, color: 0x252a3b, accent: 0x35e7ff, shape: 'console' },
+  { id: 'designerjacket', name: 'Designer Streetwear Jacket', category: 'Designer Streetwear', lic: 2, cost: 95, value: 170, per: 4, color: 0x202b44, accent: 0xffd23f, shape: 'shirt' },
+  { id: 'collectible', name: 'Limited Collectible Watch', category: 'Collectibles', lic: 4, cost: 410, value: 790, per: 2, color: 0xffcf4a, accent: 0x35e7ff, shape: 'watch', rare: true }
 ];
 const PIDX = Object.fromEntries(PRODUCTS.map((p, i) => [p.id, i]));
 const LICENSES = [
@@ -827,7 +830,7 @@ function buildEnvironment() {
     G.cars.push({ m: car, dir: lane === -6 ? 1 : -1, speed: rand(5, 8) });
   }
   // Branded delivery van. It pulls up when an order reaches the dock, pauses, then drives away.
-  G.deliveryVan = makeDeliveryVan(); G.deliveryVan.position.set(-30, 0, -6); G.deliveryVan.rotation.y = Math.PI / 2; S.add(G.deliveryVan); G.deliveryVanState = 'idle'; G.deliveryVanWait = 0;
+  G.deliveryVan = makeDeliveryVan(); G.deliveryVan.position.set(-10, 0, -6); G.deliveryVan.rotation.y = Math.PI / 2; S.add(G.deliveryVan); G.deliveryVanState = 'idle'; G.deliveryVanWait = 0; G.driving = false; G.vanSpeed = 0;
   // Lights
   G.hemi = new THREE.HemisphereLight(0xcfe8ff, 0x6b5b3a, 1.6); S.add(G.hemi);
   G.sun = new THREE.DirectionalLight(0xffffff, 2.4); G.sun.position.set(14, 26, -12); G.sun.target.position.set(0, 0, 7); S.add(G.sun, G.sun.target);
@@ -864,6 +867,7 @@ function makeDeliveryVan() {
 }
 function updateDeliveryVan(dt) {
   const v = G.deliveryVan; if (!v) return;
+  if (G.driving) return;
   if (G.deliveryVanState === 'approach') {
     v.position.x = Math.min(4, v.position.x + 12 * dt);
     if (v.position.x >= 4) { G.deliveryVanState = 'unload'; G.deliveryVanWait = 1.5; }
@@ -872,7 +876,7 @@ function updateDeliveryVan(dt) {
     if (G.deliveryVanWait <= 0) G.deliveryVanState = 'depart';
   } else if (G.deliveryVanState === 'depart') {
     v.position.x += 14 * dt;
-    if (v.position.x > 30) { v.position.x = -30; G.deliveryVanState = 'idle'; }
+    if (v.position.x > 30) { v.position.x = -10; G.deliveryVanState = 'idle'; }
   }
   if (G.deliveryVanState !== 'idle') (v.userData.wheels || []).forEach(w => { w.rotation.x -= dt * 8; });
 }
@@ -2230,6 +2234,7 @@ function targets() {
   const s = G.state, P = G.P, out = [], carry = topCarry(), full = s.carry.length >= carryCap();
   out.push({ key: 'laptop', pos: { x: P.laptop.x, y: 1.05, z: P.laptop.z }, label: 'Open Laptop', act: 'interact', run: () => openLaptop() });
   out.push({ key: 'sign', pos: { x: P.sign.x, y: P.sign.y, z: G.player.z >= 0 ? 0.18 : -0.18 }, label: s.open ? 'Flip sign to CLOSED' : 'Flip sign to OPEN', act: 'interact', run: toggleOpen });
+  if (G.deliveryVan) out.push({ key: 'deliveryvan', pos: G.driving ? { x: G.player.x, y: 1.3, z: G.player.z } : { x: G.deliveryVan.position.x, y: 1.2, z: G.deliveryVan.position.z }, label: G.driving ? 'Exit Delivery Van' : 'Enter Delivery Van · Drive with WASD / left stick', act: 'interact', run: toggleVan, reach: G.driving ? 3 : 4.2, size: 1.2, boost: 0.2 });
   if (!full) s.dock.forEach((b, k) => { const sp = P.dockSlot(k); if (k >= s.dock.length - 6 || !s.dock[k + 6]) out.push({ key: 'dock', pos: { x: sp.x, y: sp.y + 0.3, z: sp.z }, label: 'Pick up delivery', act: 'interact', alt: 'pickDrop', run: () => pickupDock(k), size: 0.3 }); });
   if (!full) s.floorBoxes.forEach(b => out.push({ key: 'floorbox', pos: { x: b.x, y: b.y + 0.25, z: b.z }, label: `Pick up box${b.n ? '' : ' (empty)'}`, act: 'interact', alt: 'pickDrop', run: () => pickupFloor(b), size: 0.3 }));
   G.shelves.forEach(sh => {
@@ -2314,7 +2319,16 @@ function collide(pl) {
   pl.x = clamp(pl.x, -45, 45); pl.z = clamp(pl.z, -15.5, 20);
 }
 function updatePlayer(dt) {
-  const pl = G.player, k = G.keys, pad = G.pad; let mx = 0, mz = 0;
+  const pl = G.player, k = G.keys, pad = G.pad;
+  if (G.driving && G.deliveryVan) {
+    let throttle = (k.has('w') || k.has('arrowup') ? 1 : 0) - (k.has('s') || k.has('arrowdown') ? 1 : 0), steer = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0);
+    if (pad.pad) { throttle = Math.abs(pad.ly) > 0.12 ? -pad.ly : throttle; steer = Math.abs(pad.lx) > 0.12 ? pad.lx : steer; }
+    G.vanSpeed = clamp((G.vanSpeed || 0) + throttle * 10 * dt - (throttle ? 0 : Math.sign(G.vanSpeed || 0) * 3.5 * dt), -5, 12);
+    pl.yaw += steer * G.vanSpeed * 0.055 * dt; const v = G.deliveryVan; v.rotation.y = pl.yaw;
+    v.position.x = clamp(v.position.x + Math.sin(pl.yaw) * G.vanSpeed * dt, -66, 66); v.position.z = clamp(v.position.z + Math.cos(pl.yaw) * G.vanSpeed * dt, -20, 16);
+    (v.userData.wheels || []).forEach(w => { w.rotation.x -= G.vanSpeed * dt * 1.6; }); pl.x = v.position.x; pl.z = v.position.z; pl.moving = Math.abs(G.vanSpeed); pl.pitch = 0; return;
+  }
+  let mx = 0, mz = 0;
   if (k.has('w') || k.has('arrowup')) mz -= 1; if (k.has('s') || k.has('arrowdown')) mz += 1; if (k.has('a') || k.has('arrowleft')) mx -= 1; if (k.has('d') || k.has('arrowright')) mx += 1;
   if (G.touch.active) { mx += G.touch.mx; mz += G.touch.mz; }
   if (pad.pad) { mx += pad.lx; mz += pad.ly; const lk = 2.8 * G.ctrl.sens * dt; pl.yaw -= pad.rx * lk; pl.pitch -= pad.ry * lk * (G.ctrl.invertY ? -1 : 1); }
@@ -2328,6 +2342,7 @@ function updatePlayer(dt) {
 function jump() { const pl = G.player; if (pl.ground && pl.y <= 0.01) { pl.vy = 7; pl.ground = false; G.sound.play('jump'); } }
 function updateCamera(dt) {
   const pl = G.player, cam = G.camera, third = G.settings.third;
+  if (G.driving && G.deliveryVan) { const v = G.deliveryVan, yaw = pl.yaw; cam.position.set(v.position.x - Math.sin(yaw) * 7, 3.6, v.position.z - Math.cos(yaw) * 7); cam.lookAt(v.position.x, 1.2, v.position.z); G.vm.visible = false; G.player.av.root.visible = false; return; }
   cam.rotation.set(pl.pitch, pl.yaw, 0, 'YXZ');
   const ex = pl.x, ey = pl.y + 1.55 + (pl.moving > 0.2 && !third ? Math.abs(Math.sin(G.clock * 9)) * 0.035 : 0), ez = pl.z;
   if (third) {
@@ -2377,6 +2392,12 @@ function grabber() {
   if (best) { G.grab = best; G.sound.play('pop'); } else toast('🧲 Grabber: aim at a box on the floor (drop one with ' + B('pickDrop') + ')', 'warn');
 }
 function updateGrab() { const b = G.grab; if (!b) return; const pl = G.player, cp = Math.cos(pl.pitch); b.x = lerp(b.x, pl.x - Math.sin(pl.yaw) * cp * 2, 0.3); b.z = lerp(b.z, pl.z - Math.cos(pl.yaw) * cp * 2, 0.3); b.y = lerp(b.y, clamp(pl.y + 1.2 + Math.sin(pl.pitch) * 2, 0, 3), 0.3); b.vx = b.vy = b.vz = 0.001; b._mesh.position.set(b.x, b.y, b.z); }
+function toggleVan() {
+  const v = G.deliveryVan, p = G.player; if (!v) return;
+  if (G.driving) { G.driving = false; G.vanSpeed = 0; p.x = v.position.x + 2.8; p.z = v.position.z; toast('Exited the Delivery Van'); }
+  else if (Math.hypot(p.x - v.position.x, p.z - v.position.z) < 5) { G.driving = true; G.vanSpeed = 0; p.x = v.position.x; p.z = v.position.z; p.yaw = v.rotation.y; toast('Delivery Van ready · WASD to drive, E to exit'); }
+  requestSave();
+}
 function doInteract() {
   const t = G.target;
   if (t && (t.act === 'interact' || t.alt === 'interact')) { t.run(); return; }

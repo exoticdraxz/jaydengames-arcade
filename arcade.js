@@ -59,64 +59,47 @@
 
   /* ---------- Neon Snake ---------- */
   function snake(root, opts) {
-    root.innerHTML = `<p class="muted">Arrow keys, WASD, swipe, the pad below, or a controller D-pad. Score 5+ to earn tokens.</p>
-      <div class="score" data-r="score">Score: 0 · Best: ${pass.get().best.snake}</div>
-      <canvas width="400" height="320" class="jg-canvas" aria-label="Snake board"></canvas>
-      <div class="jg-dpad" aria-label="Direction pad"><button data-d="up" aria-label="Up">▲</button><button data-d="left" aria-label="Left">◀</button><button data-d="down" aria-label="Down">▼</button><button data-d="right" aria-label="Right">▶</button></div>
-      <button class="action" data-r="restart">Restart</button>`;
-    const c = root.querySelector('canvas'), ctx = c.getContext('2d'), label = root.querySelector('[data-r=score]');
-    const size = 20, cols = 20, rows = 16; let timer = null, raf = 0, body, dir, next, food, score, started, dead;
-    const DIRS = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
-    function place() { do { food = { x: Math.floor(Math.random() * cols), y: Math.floor(Math.random() * rows) }; } while (body.some(p => p.x === food.x && p.y === food.y)); }
-    function reset() {
-      clearInterval(timer); timer = null; body = [{ x: 8, y: 8 }, { x: 7, y: 8 }, { x: 6, y: 8 }]; dir = { x: 1, y: 0 }; next = dir; food = { x: 14, y: 8 }; score = 0; started = false; dead = false;
-      label.textContent = `Score: 0 · Best: ${pass.get().best.snake}`; draw(); banner('PRESS A DIRECTION');
+    let arena='classic',skin='cyan';
+    const skins={cyan:['#35e7ff','#168ca5'],pink:['#ff3dbb','#a92c87'],lime:['#b8ff3b','#5b9e24'],gold:['#ffd23f','#b77d18']};
+    root.innerHTML='<p class="muted">Arrow keys, WASD, swipe, D-pad or controller. Collect power-ups and beat your high score.</p>'+
+      '<div class="jg-seg"><label>Arena <select data-arena><option value="classic">Classic Open</option><option value="maze">Maze Walls</option><option value="portal">Portal Edges</option><option value="moving">Moving Barriers</option></select></label>'+
+      '<label>Skin <select data-skin><option value="cyan">Neon Cyan</option><option value="pink">Hot Pink</option><option value="lime">Lime</option><option value="gold">Gold</option></select></label></div>'+
+      '<div class="score" data-r="score">Score: 0 · Best: '+pass.get().best.snake+'</div>'+
+      '<canvas width="400" height="320" class="jg-canvas" aria-label="Snake board"></canvas>'+
+      '<p class="muted" data-r="power">Power-ups: 🛡 Shield · 🐌 Slow-Mo · 🧲 Food Magnet · ✖2 Double Score</p>'+
+      '<div class="jg-dpad" aria-label="Direction pad"><button data-d="up">▲</button><button data-d="left">◀</button><button data-d="down">▼</button><button data-d="right">▶</button></div><button class="action" data-r="restart">Restart</button>';
+    const c=root.querySelector('canvas'),ctx=c.getContext('2d'),label=root.querySelector('[data-r=score]'),powerLabel=root.querySelector('[data-r=power]');
+    const size=20,cols=20,rows=16,DIRS={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
+    let timer=null,raf=0,body,dir,next,food,bonus,score,started,dead,shield,slowTicks,magnet,doubleTicks,foods,barrierX;
+    const obstacles=()=>arena==='maze'?Array.from({length:12},(_,i)=>({x:4+(i%4)*4,y:2+Math.floor(i/4)*4})):arena==='moving'?[{x:barrierX,y:7},{x:barrierX,y:8}]:[];
+    function place(){let tries=0;do{const range=magnet?4:cols;food={x:magnet?Math.max(0,Math.min(cols-1,body[0].x+Math.floor(Math.random()*range)-Math.floor(range/2))):Math.floor(Math.random()*cols),y:magnet?Math.max(0,Math.min(rows-1,body[0].y+Math.floor(Math.random()*range)-Math.floor(range/2))):Math.floor(Math.random()*rows)};tries++}while((body.some(p=>p.x===food.x&&p.y===food.y)||obstacles().some(p=>p.x===food.x&&p.y===food.y))&&tries<100)}
+    function placeBonus(){const types=['shield','slow','magnet','double'];let p;do{p={x:Math.floor(Math.random()*cols),y:Math.floor(Math.random()*rows),type:types[Math.floor(Math.random()*types.length)]}}while(body.some(q=>q.x===p.x&&q.y===p.y));bonus=p}
+    function reset(){clearInterval(timer);timer=null;body=[{x:8,y:8},{x:7,y:8},{x:6,y:8}];dir={x:1,y:0};next=dir;score=0;started=false;dead=false;shield=false;slowTicks=0;magnet=false;doubleTicks=0;foods=0;barrierX=9;bonus=null;place();label.textContent='Score: 0 · Best: '+pass.get().best.snake;draw();banner('PRESS A DIRECTION')}
+    function draw(){ctx.fillStyle='#07101c';ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle='#10213a';ctx.beginPath();for(let x=0;x<=cols;x++){ctx.moveTo(x*size,0);ctx.lineTo(x*size,c.height)}for(let y=0;y<=rows;y++){ctx.moveTo(0,y*size);ctx.lineTo(c.width,y*size)}ctx.stroke();
+      obstacles().forEach(p=>{ctx.fillStyle='#53657f';ctx.fillRect(p.x*size,p.y*size,size,size)});
+      ctx.fillStyle='#ff3dbb';ctx.fillRect(food.x*size+4,food.y*size+4,12,12);
+      if(bonus){ctx.fillStyle=({shield:'#35e7ff',slow:'#a9b6c9',magnet:'#ff8bd8',double:'#ffd23f'})[bonus.type];ctx.beginPath();ctx.arc(bonus.x*size+10,bonus.y*size+10,8,0,Math.PI*2);ctx.fill()}
+      body.forEach((p,i)=>{ctx.fillStyle=i?skins[skin][1]:skins[skin][0];ctx.fillRect(p.x*size+2,p.y*size+2,16,16)});
+      if(shield){ctx.strokeStyle='#35e7ff';ctx.lineWidth=3;ctx.strokeRect(body[0].x*size+1,body[0].y*size+1,18,18)}
     }
-    function draw() {
-      ctx.fillStyle = '#07101c'; ctx.fillRect(0, 0, c.width, c.height); ctx.strokeStyle = '#10213a'; ctx.beginPath();
-      for (let x = 0; x <= cols; x++) { ctx.moveTo(x * size, 0); ctx.lineTo(x * size, c.height); }
-      for (let y = 0; y <= rows; y++) { ctx.moveTo(0, y * size); ctx.lineTo(c.width, y * size); }
-      ctx.stroke(); ctx.fillStyle = '#ff3dbb'; ctx.fillRect(food.x * size + 4, food.y * size + 4, 12, 12);
-      body.forEach((p, i) => { ctx.fillStyle = i ? '#168ca5' : '#35e7ff'; ctx.fillRect(p.x * size + 2, p.y * size + 2, 16, 16); });
+    function banner(t){ctx.fillStyle='rgba(0,0,0,.58)';ctx.fillRect(0,130,c.width,44);ctx.fillStyle='#fff';ctx.font='900 22px system-ui,Arial';ctx.textAlign='center';ctx.fillText(t,c.width/2,160);ctx.textAlign='left'}
+    function over(win){dead=true;clearInterval(timer);timer=null;draw();banner(win?'YOU WIN!':'GAME OVER · Restart');pass.played();const nb=score>0&&pass.best('snake',score);let tk=score>=5?Math.max(10,Math.min(50,score*2)):0;if(nb&&score>=5)tk=Math.min(60,tk+10);label.textContent='Score: '+score+' · Best: '+pass.get().best.snake+(nb?' · NEW BEST!':'');if(tk)give(root,opts,'snake',tk,nb?'New Snake best: '+score:'Snake score '+score);opts.onEnd?.('snake',score)}
+    function tick(){if(slowTicks>0){slowTicks--;if(slowTicks%2===0)return}dir=next;let hd={x:body[0].x+dir.x,y:body[0].y+dir.y};if(arena==='portal'){hd.x=(hd.x+cols)%cols;hd.y=(hd.y+rows)%rows}
+      const hitEdge=hd.x<0||hd.y<0||hd.x>=cols||hd.y>=rows,hitBody=body.some((p,i)=>(i<body.length-1)&&p.x===hd.x&&p.y===hd.y),hitWall=obstacles().some(p=>p.x===hd.x&&p.y===hd.y);
+      if(hitEdge||hitBody||hitWall){if(shield){shield=false;if(hitEdge){hd.x=(hd.x+cols)%cols;hd.y=(hd.y+rows)%rows}else if(hitWall){const obs=obstacles().find(p=>p.x===hd.x&&p.y===hd.y);if(obs)hd={x:hd.x+dir.x,y:hd.y+dir.y}}}else return over(false)}
+      body.unshift(hd);if(hd.x===food.x&&hd.y===food.y){score+=doubleTicks>0?2:1;if(doubleTicks>0)doubleTicks--;foods++;if(foods%4===0)placeBonus();place()}else body.pop();
+      if(bonus&&hd.x===bonus.x&&hd.y===bonus.y){if(bonus.type==='shield')shield=true;if(bonus.type==='slow')slowTicks=18;if(bonus.type==='magnet'){magnet=true;place()}if(bonus.type==='double')doubleTicks=3;powerLabel.textContent='Power-up: '+bonus.type.toUpperCase()+' activated';bonus=null}
+      if(arena==='moving'&&Math.random()<.3)barrierX=barrierX===9?10:9;
+      label.textContent='Score: '+score+' · Best: '+pass.get().best.snake+(shield?' · 🛡':'')+(doubleTicks?' · x2':'');draw();
     }
-    function banner(t) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 130, c.width, 44); ctx.fillStyle = '#fff'; ctx.font = '900 22px system-ui, Arial'; ctx.textAlign = 'center'; ctx.fillText(t, c.width / 2, 160); ctx.textAlign = 'left'; }
-    function over(win) {
-      dead = true; clearInterval(timer); timer = null; draw(); banner(win ? 'YOU WIN!' : 'GAME OVER · A / Restart');
-      pass.played(); const nb = score > 0 && pass.best('snake', score);
-      let tk = score >= 5 ? Math.max(10, Math.min(50, score * 2)) : 0; if (nb && score >= 5) tk = Math.min(60, tk + 10);
-      label.textContent = `Score: ${score} · Best: ${pass.get().best.snake}${nb ? ' · NEW BEST!' : ''}`;
-      if (tk) give(root, opts, 'snake', tk, nb ? `New Snake best: ${score}` : `Snake score ${score}`);
-      opts.onEnd?.('snake', score);
-    }
-    function tick() {
-      dir = next; const hd = { x: body[0].x + dir.x, y: body[0].y + dir.y }, eat = hd.x === food.x && hd.y === food.y;
-      if (hd.x < 0 || hd.y < 0 || hd.x >= cols || hd.y >= rows || body.some((p, i) => (eat || i < body.length - 1) && p.x === hd.x && p.y === hd.y)) return over(false);
-      body.unshift(hd);
-      if (eat) { score++; label.textContent = `Score: ${score} · Best: ${pass.get().best.snake}`; if (body.length === cols * rows) return over(true); place(); } else body.pop();
-      draw();
-    }
-    function steer(name) {
-      if (dead) return; const d = DIRS[name]; if (!d) return;
-      if (d.x === -dir.x && d.y === -dir.y) return; next = d;
-      if (!started) { started = true; timer = setInterval(() => { if (!document.hidden) tick(); }, 125); }
-    }
-    const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right' };
-    function key(e) { const k = KEYS[e.key]; if (!k || !root.isConnected) return; if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return; e.preventDefault(); if (dead && e.key.startsWith('Arrow')) return; steer(k); }
-    document.addEventListener('keydown', key);
-    root.querySelectorAll('[data-d]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); steer(b.dataset.d); }));
-    root.querySelector('[data-r=restart]').onclick = reset;
-    let sx = 0, sy = 0; c.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, { passive: true });
-    c.addEventListener('touchend', e => { const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return; steer(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')); }, { passive: true });
-    let prevA = false;
-    function poll() {
-      raf = requestAnimationFrame(poll);
-      const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []; const p = pads[0]; if (!p) return;
-      const bt = i => !!(p.buttons[i] && p.buttons[i].pressed), ax = p.axes[0] || 0, ay = p.axes[1] || 0;
-      if (bt(12) || ay < -0.6) steer('up'); else if (bt(13) || ay > 0.6) steer('down'); else if (bt(14) || ax < -0.6) steer('left'); else if (bt(15) || ax > 0.6) steer('right');
-      const a = bt(0); if (a && !prevA && dead) reset(); prevA = a;
-    }
-    poll(); reset();
-    return () => { clearInterval(timer); cancelAnimationFrame(raf); document.removeEventListener('keydown', key); };
+    function steer(name){if(dead)return;const d=DIRS[name];if(!d||d.x===-dir.x&&d.y===-dir.y)return;next=d;if(!started){started=true;timer=setInterval(()=>{if(!document.hidden)tick()},125)}}
+    const KEYS={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right',W:'up',S:'down',A:'left',D:'right'};
+    function key(e){const k=KEYS[e.key];if(!k||!root.isConnected||/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName||''))return;e.preventDefault();steer(k)}
+    document.addEventListener('keydown',key);root.querySelectorAll('[data-d]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();steer(b.dataset.d)}));
+    root.querySelector('[data-r=restart]').onclick=reset;root.querySelector('[data-arena]').onchange=e=>{arena=e.target.value;reset()};root.querySelector('[data-skin]').onchange=e=>{skin=e.target.value;draw()};
+    let sx=0,sy=0;c.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});c.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;steer(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'))},{passive:true});
+    let prevA=false;function poll(){raf=requestAnimationFrame(poll);const p=(navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[])[0];if(!p)return;const bt=i=>!!(p.buttons[i]&&p.buttons[i].pressed),ax=p.axes[0]||0,ay=p.axes[1]||0;if(bt(12)||ay<-.6)steer('up');else if(bt(13)||ay>.6)steer('down');else if(bt(14)||ax<-.6)steer('left');else if(bt(15)||ax>.6)steer('right');const a=bt(0);if(a&&!prevA&&dead)reset();prevA=a}
+    poll();reset();return()=>{clearInterval(timer);cancelAnimationFrame(raf);document.removeEventListener('keydown',key)};
   }
 
   /* ---------- Tic-Tac-Toe (vs CPU or 2 players) ---------- */
@@ -125,7 +108,7 @@
     let mode = opts.tttMode || 'cpu', difficulty = 'medium', board, turn, over, cpuT = null;
     root.innerHTML = `<div class="jg-seg" role="group" aria-label="Mode"><button data-m="cpu">🤖 vs CPU</button><button data-m="pvp">👥 2 players</button></div>
       <div class="jg-seg" role="group" aria-label="CPU difficulty"><button data-diff="easy">Easy</button><button data-diff="medium">Medium</button><button data-diff="hard">Hard</button></div><p class="muted" data-r="status"></p><div class="board"></div><button class="action" data-r="again">Play again</button>
-      <p class="muted jg-note">Beat the CPU for +25 tokens. A draw earns +10.</p>`;
+      <p class="muted jg-note">CPU win rewards: Easy +5 · Medium +15 · Hard +30 Arcade Tokens. A draw earns +10.</p>`;
     const st = root.querySelector('[data-r=status]'), b = root.querySelector('.board');
     const winner = bd => { for (const l of LINES) if (bd[l[0]] && l.every(n => bd[n] === bd[l[0]])) return bd[l[0]]; return bd.every(Boolean) ? 'draw' : null; };
     function cpuMove() {
@@ -158,7 +141,7 @@
     function finish(w) {
       over = true; pass.played();
       if (w === 'draw') { st.textContent = "It's a draw!"; if (mode === 'cpu') give(root, opts, 'ttt', 10, 'Draw vs CPU'); }
-      else if (mode === 'cpu' && w === 'X') { st.textContent = 'You beat the CPU! 🎉'; pass.count('tttWins'); give(root, opts, 'ttt', 25, 'Beat the CPU'); }
+      else if (mode === 'cpu' && w === 'X') { st.textContent = 'You beat the CPU! 🎉'; pass.count('tttWins'); give(root, opts, 'ttt', ({ easy: 5, medium: 15, hard: 30 })[difficulty], 'Beat the CPU · ' + difficulty); }
       else if (mode === 'cpu') st.textContent = 'The CPU wins. Run it back.';
       else st.textContent = w + ' wins! 🎉';
       opts.onEnd?.('ttt', w);
@@ -188,74 +171,73 @@
 
   /* ---------- Memory Match ---------- */
   function memory(root, opts) {
-    const symbols = ['🚀','🎧','👾','⭐','🎮','💎','🔥','🛸','🌈','🍀','🧩','⚡','🪐','🎯','🦊','🐸','🍉','🎲'];
-    let timer = null, gridSize = 4;
-    function start(size) {
-      gridSize = size || gridSize; clearTimeout(timer);
-      const pairCount = gridSize * gridSize / 2;
-      const deck = [...symbols.slice(0, pairCount), ...symbols.slice(0, pairCount)].sort(() => Math.random() - 0.5);
-      let flipped = [], matched = 0, lock = false, moves = 0;
-      const best = pass.get().best.memoryMoves;
-      root.innerHTML = `<p class="muted">Choose a board size, then match every pair. Larger boards are a bigger challenge.</p>
-        <div class="jg-seg" role="group" aria-label="Board size"><button data-size="4">4 × 4</button><button data-size="6">6 × 6</button></div>
-        <div class="score" data-r="score">Moves: 0 · Pairs: 0/${pairCount}${best ? ' · Best: ' + best : ''}</div>
-        <div class="memory" style="--memory-cols:${gridSize}"></div><button class="action" data-r="restart">Restart</button>`;
-      const board = root.querySelector('.memory'), score = root.querySelector('[data-r=score]');
-      board.style.gridTemplateColumns = `repeat(${gridSize}, minmax(0, 1fr))`;
-      board.style.maxWidth = gridSize === 6 ? '420px' : '300px';
-      root.querySelectorAll('[data-size]').forEach(x => { x.classList.toggle('on', +x.dataset.size === gridSize); x.onclick = () => start(+x.dataset.size); });
-      root.querySelector('[data-r=restart]').onclick = () => start(gridSize);
-      deck.forEach((symbol, index) => {
-        const card = document.createElement('button'); card.className = 'mem'; card.textContent = '?';
-        card.setAttribute('aria-label', 'Hidden card'); card.style.aspectRatio = '1'; card.style.minWidth = '0';
-        card.style.height = gridSize === 6 ? 'auto' : '58px'; card.style.fontSize = gridSize === 6 ? 'clamp(1rem,3vw,1.5rem)' : '1.7rem';
-        card.onclick = () => {
-          if (lock || card.classList.contains('done') || flipped.includes(index)) return;
-          card.textContent = symbol; card.setAttribute('aria-label', symbol); flipped.push(index);
-          if (flipped.length === 2) {
-            moves++; lock = true; const [first, second] = flipped;
-            if (deck[first] === deck[second]) {
-              [first, second].forEach(n => board.children[n].classList.add('done'));
-              matched++; lock = false; flipped = [];
-            } else {
-              timer = setTimeout(() => {
-                [first, second].forEach(n => { board.children[n].textContent = '?'; board.children[n].setAttribute('aria-label','Hidden card'); });
-                flipped = []; lock = false;
-              }, 650);
-            }
-            score.textContent = `Moves: ${moves} · Pairs: ${matched}/${pairCount}`;
-            if (matched === pairCount) {
-              const isBest = pass.best('memoryMoves', moves, true); pass.played();
-              score.textContent += isBest ? ' · NEW BEST! 🎉' : ' · You won! 🎉';
-              const efficiency = moves / pairCount;
-              const tokens = efficiency <= 1.5 ? 60 : efficiency <= 2 ? 45 : efficiency <= 2.5 ? 30 : 15;
-              give(root, opts, 'memory', tokens, `${gridSize}×${gridSize} board cleared in ${moves} moves`);
-              opts.onEnd?.('memory', moves);
+    const decks={Emoji:['🚀','🎧','👾','⭐','🎮','💎','🔥','🛸','🌈','🍀','🧩','⚡','🪐','🎯','🦊','🐸','🍉','🎲'],Sneakers:['👟','👞','🥾','🥿','👠','🩴','🧦','🎒','🧢','🧥','👕','🛍️','🧵','🪡','🧤','👜','💼','🕶️'],Zombies:['🧟','🧠','🧪','🧛','🦇','🕸️','🪦','🧟‍♂️','🧌','👻','🦴','⚰️','🩸','🕷️','🪱','🧫','🧬','🧙'],Arcade:['🕹️','👾','🎮','🏆','🪙','💾','🎲','🎯','🎰','🧩','🔋','🎧','🎤','📟','🖥️','⌨️','🖱️','💿']};
+    let timer=null,clock=null,gridSize=4,theme='Emoji',timed=false,left=0;
+    const timeKey='jaydengames.memory.bestTimes.v1';
+    function start(size){
+      gridSize=size||gridSize;clearTimeout(timer);clearInterval(clock);
+      const pairCount=gridSize*gridSize/2,timeLimit=gridSize===6?120:60,pool=decks[theme],chosen=pool.slice(0,pairCount),deck=[...chosen,...chosen].sort(()=>Math.random()-.5);
+      let flipped=[],matched=0,lock=false,moves=0,ended=false;left=timeLimit;
+      let times={};try{times=JSON.parse(localStorage.getItem(timeKey))||{}}catch(e){}
+      const bestTime=times[gridSize+':'+theme]||0,best=pass.get().best.memoryMoves;
+      root.innerHTML='<p class="muted">Match the pairs. Pick a deck and board size, or try the timed challenge.</p>'+
+        '<div class="jg-seg"><button data-size="4">4 × 4</button><button data-size="6">6 × 6</button></div>'+
+        '<div class="jg-seg">'+Object.keys(decks).map(k=>'<button data-theme="'+k+'">'+k+'</button>').join('')+'</div>'+
+        '<div class="jg-seg"><button data-timed="1">'+(timed?'⏱ Timed Challenge: ON':'⏱ Timed Challenge: OFF')+'</button></div>'+
+        '<div class="score" data-r="score">Moves: 0 · Pairs: 0/'+pairCount+(best?' · Best moves: '+best:'')+(timed?' · Time: '+left+'s':'')+'</div>'+
+        '<div class="muted" data-r="record">'+(bestTime?'Best time: '+bestTime+'s':'No time record yet.')+'</div>'+
+        '<div class="memory" style="--memory-cols:'+gridSize+'"></div><button class="action" data-r="restart">Restart</button>';
+      const board=root.querySelector('.memory'),score=root.querySelector('[data-r=score]');
+      board.style.gridTemplateColumns='repeat('+gridSize+', minmax(0, 1fr))';board.style.maxWidth=gridSize===6?'420px':'300px';
+      root.querySelectorAll('[data-size]').forEach(x=>{x.classList.toggle('on',+x.dataset.size===gridSize);x.onclick=()=>start(+x.dataset.size)});
+      root.querySelectorAll('[data-theme]').forEach(x=>{x.classList.toggle('on',x.dataset.theme===theme);x.onclick=()=>{theme=x.dataset.theme;start(gridSize)}});
+      root.querySelector('[data-timed]').onclick=()=>{timed=!timed;start(gridSize)};
+      root.querySelector('[data-r=restart]').onclick=()=>start(gridSize);
+      function showScore(){score.textContent='Moves: '+moves+' · Pairs: '+matched+'/'+pairCount+(timed?' · Time: '+left+'s':'')}
+      if(timed)clock=setInterval(()=>{if(ended)return;left--;showScore();if(left<=0){ended=true;lock=true;clearInterval(clock);score.textContent='TIME UP · '+moves+' moves · '+matched+'/'+pairCount+' pairs';pass.played();opts.onEnd?.('memory-timeout',moves)}},1000);
+      deck.forEach((symbol,index)=>{
+        const card=document.createElement('button');card.className='mem';card.textContent='?';card.setAttribute('aria-label','Hidden card');card.style.aspectRatio='1';card.style.minWidth='0';card.style.height=gridSize===6?'auto':'58px';card.style.fontSize=gridSize===6?'clamp(1rem,3vw,1.5rem)':'1.7rem';
+        card.onclick=()=>{
+          if(ended||lock||card.classList.contains('done')||flipped.includes(index))return;
+          card.textContent=symbol;card.setAttribute('aria-label',symbol);flipped.push(index);
+          if(flipped.length===2){moves++;lock=true;const pair=flipped.slice();
+            if(deck[pair[0]]===deck[pair[1]]){pair.forEach(n=>board.children[n].classList.add('done'));matched++;lock=false;flipped=[]}
+            else{timer=setTimeout(()=>{pair.forEach(n=>{board.children[n].textContent='?';board.children[n].setAttribute('aria-label','Hidden card')});flipped=[];lock=false},650)}
+            showScore();
+            if(matched===pairCount){ended=true;clearInterval(clock);const isBest=pass.best('memoryMoves',moves,true);pass.played();const elapsed=timeLimit-left,ratio=moves/pairCount,tk=ratio<=1.5?60:ratio<=2?45:ratio<=2.5?30:15;
+              if(timed){if(!times[gridSize+':'+theme]||elapsed<times[gridSize+':'+theme]){times[gridSize+':'+theme]=elapsed;try{localStorage.setItem(timeKey,JSON.stringify(times))}catch(e){}}}
+              score.textContent+=' · '+(isBest?'NEW BEST MOVES!':'YOU WON!');const rec=root.querySelector('[data-r=record]');if(rec&&timed)rec.textContent='Completed in '+elapsed+'s · Best: '+(times[gridSize+':'+theme]||elapsed)+'s';
+              give(root,opts,'memory',tk,theme+' '+gridSize+'x'+gridSize+' cleared in '+moves+' moves');opts.onEnd?.('memory',moves);
             }
           }
-        };
-        board.appendChild(card);
+        };board.appendChild(card);
       });
     }
-    start(4);
-    return () => clearTimeout(timer);
+    start(4);return()=>{clearTimeout(timer);clearInterval(clock)};
   }
 
   /* ---------- Reaction Rush ---------- */
-  function reaction(root, opts) {
-    const best = pass.get().best.reactionMs;
-    root.innerHTML = `<p class="muted">Press start, wait for green, then tap fast. Under 220 ms pays +15 tokens.</p><button class="action bigbtn" data-r="btn">Start round</button><div class="score" data-r="res">${best ? 'Best: ' + best + ' ms' : 'Your best is your next best!'}</div>`;
-    const btn = root.querySelector('[data-r=btn]'), res = root.querySelector('[data-r=res]'); let timer = null, start = 0, waiting = false, ready = false;
-    btn.onclick = () => {
-      if (!waiting && !ready) { waiting = true; btn.textContent = 'Wait for green...'; btn.style.background = '#a04e91'; timer = setTimeout(() => { ready = true; waiting = false; start = performance.now(); btn.textContent = 'CLICK NOW!'; btn.style.background = '#20b86a'; }, 1200 + Math.random() * 2800); }
-      else if (waiting) { clearTimeout(timer); waiting = false; btn.textContent = 'Too soon! Try again'; btn.style.background = ''; }
-      else if (ready) {
-        const ms = Math.round(performance.now() - start); ready = false; btn.textContent = 'Play again'; btn.style.background = '';
-        const nb = pass.best('reactionMs', ms, true); pass.played(); res.textContent = `Your reaction time: ${ms} ms${nb ? ' · NEW BEST!' : ''}`;
-        const tk = ms < 220 ? 15 : ms < 300 ? 10 : ms < 400 ? 5 : 0; if (tk) give(root, opts, 'reaction', tk, `${ms} ms reaction`); opts.onEnd?.('reaction', ms);
-      }
+  function reaction(root,opts){
+    let mode='color',timer=null,phase='idle',start=0,falseStarts=0;
+    const historyKey='jaydengames.reaction.history.v1';let history=[];try{history=JSON.parse(localStorage.getItem(historyKey))||[]}catch(e){}
+    const best=pass.get().best.reactionMs;
+    root.innerHTML='<p class="muted">Choose a signal mode. Early taps count as false starts. Your best times are saved on this device.</p>'+
+      '<div class="jg-seg"><button data-mode="color">Color Change</button><button data-mode="audio">Audio Cue</button><button data-mode="trap">Don’t Tap Trap</button></div>'+
+      '<button class="action bigbtn" data-r="btn">Start round</button><div class="score" data-r="res">'+(best?'Best: '+best+' ms':'Your best is your next best!')+'</div>'+
+      '<div class="muted" data-r="false">False starts: 0</div><div class="muted" data-r="history">Recent: '+(history.slice(0,5).join(' ms · ')||'No times yet')+'</div>';
+    const btn=root.querySelector('[data-r=btn]'),res=root.querySelector('[data-r=res]'),falseEl=root.querySelector('[data-r=false]'),histEl=root.querySelector('[data-r=history]');
+    function reset(){clearTimeout(timer);phase='idle';btn.textContent='Start round';btn.style.background=''}
+    function audioCue(){try{const C=window.AudioContext||window.webkitAudioContext,a=new C(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.18);o.onended=()=>a.close()}catch(e){}}
+    root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;root.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('on',x===b));reset()});
+    function early(){falseStarts++;falseEl.textContent='False starts: '+falseStarts+' · wait and retry';res.textContent='Too soon! False start penalty.';reset()}
+    function ready(){phase='ready';start=performance.now();btn.textContent=mode==='audio'?'🔊 TAP NOW!':'TAP NOW!';btn.style.background='#20b86a';if(mode==='audio')audioCue()}
+    btn.onclick=()=>{
+      if(phase==='idle'){phase='waiting';btn.textContent=mode==='audio'?'Listen for the cue…':'Wait for the signal…';btn.style.background='#725078';timer=setTimeout(()=>{if(mode==='trap'){phase='trap';btn.textContent='DON’T TAP!';btn.style.background='#c43b55';timer=setTimeout(ready,450)}else ready()},1200+Math.random()*2800)}
+      else if(phase==='waiting'||phase==='trap')early();
+      else if(phase==='ready'){const ms=Math.round(performance.now()-start);reset();const nb=pass.best('reactionMs',ms,true);pass.played();history.unshift(ms);history=history.slice(0,5);try{localStorage.setItem(historyKey,JSON.stringify(history))}catch(e){}
+        res.textContent='Reaction: '+ms+' ms'+(nb?' · NEW BEST!':'');histEl.textContent='Recent: '+history.join(' ms · ')+' ms';const tk=ms<220?15:ms<300?10:ms<400?5:0;if(tk)give(root,opts,'reaction',tk,mode+' mode · '+ms+' ms');opts.onEnd?.('reaction',ms)}
     };
-    return () => clearTimeout(timer);
+    return()=>clearTimeout(timer);
   }
 
   const GAMES = { snake, ttt, memory, reaction };
