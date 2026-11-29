@@ -826,6 +826,8 @@ function buildEnvironment() {
     const car = makeCar(carCols[i % carCols.length]); const lane = i % 2 ? -6 : -10; car.position.set(rand(-60, 60), 0, lane); car.rotation.y = lane === -6 ? Math.PI / 2 : -Math.PI / 2; S.add(car);
     G.cars.push({ m: car, dir: lane === -6 ? 1 : -1, speed: rand(5, 8) });
   }
+  // Branded delivery van. It pulls up when an order reaches the dock, pauses, then drives away.
+  G.deliveryVan = makeDeliveryVan(); G.deliveryVan.position.set(-30, 0, -6); G.deliveryVan.rotation.y = Math.PI / 2; S.add(G.deliveryVan); G.deliveryVanState = 'idle'; G.deliveryVanWait = 0;
   // Lights
   G.hemi = new THREE.HemisphereLight(0xcfe8ff, 0x6b5b3a, 1.6); S.add(G.hemi);
   G.sun = new THREE.DirectionalLight(0xffffff, 2.4); G.sun.position.set(14, 26, -12); G.sun.target.position.set(0, 0, 7); S.add(G.sun, G.sun.target);
@@ -839,6 +841,40 @@ function makeCar(color) {
   box(0.4, 0.15, 0.05, new THREE.MeshBasicMaterial({ color: 0xfff6c0 }), -0.6, 0.75, 2.01, g); box(0.4, 0.15, 0.05, new THREE.MeshBasicMaterial({ color: 0xfff6c0 }), 0.6, 0.75, 2.01, g);
   g.traverse(m => { if (m.isMesh) m.castShadow = true; });
   return g;
+}
+function makeDeliveryVan() {
+  const g = new THREE.Group(), body = lam(0xf4f7ff), trim = lam(0x17243b), glass = lam(0x9fd8ff, { emissive: 0x102438 }), cyan = lam(0x35e7ff), wheels = [];
+  box(2.15, 1.05, 4.25, body, 0, 0.82, 0, g);
+  box(2.05, 1.15, 1.75, body, 0, 1.88, 1.05, g);
+  box(1.78, 0.72, 0.06, glass, 0, 1.92, 1.94, g, 0, false);
+  box(0.08, 0.78, 1.35, glass, -1.08, 1.9, 1.05, g, 0, false);
+  box(0.08, 0.78, 1.35, glass, 1.08, 1.9, 1.05, g, 0, false);
+  box(0.07, 0.68, 2.1, cyan, -1.09, 1.1, -0.65, g, 0, false);
+  box(0.07, 0.68, 2.1, cyan, 1.09, 1.1, -0.65, g, 0, false);
+  box(1.8, 0.12, 0.06, trim, 0, 1.35, 1.97, g, 0, false);
+  box(0.42, 0.16, 0.06, lam(0xfff2b0), -0.62, 0.78, 2.14, g, 0, false);
+  box(0.42, 0.16, 0.06, lam(0xfff2b0), 0.62, 0.78, 2.14, g, 0, false);
+  const label = textCanvas(256, 96, (ctx, w, h) => { ctx.fillStyle = '#102039'; roundRect(ctx, 2, 2, w - 4, h - 4, 18); ctx.fill(); ctx.fillStyle = '#35e7ff'; ctx.font = '900 38px system-ui'; ctx.textAlign = 'center'; ctx.fillText('JG DELIVERY', w / 2, 43); ctx.fillStyle = '#fff'; ctx.font = '800 17px system-ui'; ctx.fillText('JAYDENGAMES SUPPLY', w / 2, 72); });
+  const signMat = new THREE.MeshBasicMaterial({ map: label, transparent: true });
+  for (const side of [-1, 1]) { const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 0.62), signMat); sign.position.set(side * 1.13, 1.3, -0.6); sign.rotation.y = side * Math.PI / 2; g.add(sign); }
+  for (const x of [-1.02, 1.02]) for (const z of [-1.35, 1.35]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.28, 10), trim); w.rotation.z = Math.PI / 2; w.position.set(x, 0.38, z); g.add(w); wheels.push(w); }
+  g.userData.wheels = wheels;
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
+function updateDeliveryVan(dt) {
+  const v = G.deliveryVan; if (!v) return;
+  if (G.deliveryVanState === 'approach') {
+    v.position.x = Math.min(4, v.position.x + 12 * dt);
+    if (v.position.x >= 4) { G.deliveryVanState = 'unload'; G.deliveryVanWait = 1.5; }
+  } else if (G.deliveryVanState === 'unload') {
+    G.deliveryVanWait -= dt;
+    if (G.deliveryVanWait <= 0) G.deliveryVanState = 'depart';
+  } else if (G.deliveryVanState === 'depart') {
+    v.position.x += 14 * dt;
+    if (v.position.x > 30) { v.position.x = -30; G.deliveryVanState = 'idle'; }
+  }
+  if (G.deliveryVanState !== 'idle') (v.userData.wheels || []).forEach(w => { w.rotation.x -= dt * 8; });
 }
 function shelfLayout(tier) {
   const t = TIERS[tier], out = [];
@@ -1340,7 +1376,7 @@ function updateOrders(dt) {
     while (o.boxes > 0 && s.dock.length < cap) { s.dock.push({ p: o.p, n: PRODUCTS[o.p].per, open: false }); o.boxes--; changed = true; }
     if (o.boxes <= 0) { s.orders.splice(k, 1); k--; } else if (!o.warned) { o.warned = true; toast('📦 Dock is full. Move some boxes to make room.', 'warn'); }
   }
-  if (changed) { refreshDock(); G.sound.play('thud'); toast('📦 Delivery arrived at the dock'); G.truckT = 3; requestSave(); }
+  if (changed) { refreshDock(); G.sound.play('thud'); toast('📦 Delivery arrived at the dock'); G.truckT = 3; if (G.deliveryVan) { G.deliveryVan.position.x = -30; G.deliveryVanState = 'approach'; G.deliveryVanWait = 0; } requestSave(); }
 }
 /* ---------- Carrying, stocking, boxes ---------- */
 function topCarry() { return G.state.carry[G.state.carry.length - 1]; }
@@ -2670,7 +2706,7 @@ function mount(area) {
     else if (G.mode === 'play') handlePadPlay(dt);
     // world simulation
     updateSky();
-    G.cars.forEach(c => { c.m.position.x += c.dir * c.speed * dt; if (c.m.position.x > 70) c.m.position.x = -70; if (c.m.position.x < -70) c.m.position.x = 70; });
+    G.cars.forEach(c => { c.m.position.x += c.dir * c.speed * dt; if (c.m.position.x > 70) c.m.position.x = -70; if (c.m.position.x < -70) c.m.position.x = 70; }); updateDeliveryVan(dt);
     G.pedT -= dt; if (G.pedT <= 0) { G.pedT = rand(4, 9); if (G.npcs.filter(n => n.state === 'walkby').length < (G.settings.preset === 'Low' ? 3 : 6)) spawnPedestrian(); }
     if (G.mode === 'play' && !G.paused) simulate(dt); else if (G.mode === 'title') { G.npcs.forEach(n => n.state === 'walkby' && updateNPC(n, dt)); G.npcs = G.npcs.filter(n => { if (n.dead) { G.scene.remove(n.av.root); n.bubbleEl?.remove(); } return !n.dead; }); updateTitleCam(dt); }
     if (G.mode === 'intro') { G.npcs.forEach(n => updateNPC(n, dt)); updateIntro(dt); }
