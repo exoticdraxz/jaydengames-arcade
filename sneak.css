@@ -74,7 +74,7 @@ body.sy-theater-open .crt{overflow:visible}
 .sy-wdots{display:flex;gap:2px;width:100%;justify-content:flex-end}
 .sy-wdots span{font-size:14px;opacity:.35;filter:grayscale(1)}.sy-wdots span.on{opacity:1;filter:none;transform:scale(1.2)}
 /* Banner & toasts */
-.sy-banner{position:absolute;left:50%;top:26%;transform:translateX(-50%);text-align:center;pointer-events:none;z-index:6;width:90%}
+.sy-banner{position:absolute;left:50%;top:12%;transform:translateX(-50%);text-align:center;pointer-events:none;z-index:6;width:min(90%,760px);max-height:22%;overflow:hidden}
 .sy-banner .t{font-size:clamp(26px,5vw,44px);font-weight:900;letter-spacing:1px;text-shadow:-3px -3px 0 var(--ink),3px -3px 0 var(--ink),-3px 3px 0 var(--ink),3px 3px 0 var(--ink),0 6px 0 var(--ink);color:var(--y)}
 .sy-banner .s{font-size:15px;font-weight:900;text-shadow:0 2px 0 var(--ink),0 0 6px #000}
 .sy-banner.in{animation:syBan .35s cubic-bezier(.2,1.6,.5,1)}
@@ -104,7 +104,7 @@ body.sy-theater-open .crt{overflow:visible}
 /* Screens */
 .sy-screen{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:14px;background:radial-gradient(ellipse at center,#0a0f1d88,#05070fdd);overflow:hidden}
 .sy-screen.title{background:linear-gradient(180deg,#05070f55,#05070fcc)}
-.sy-screen.pause,.sy-screen.result{background:#05070fbb}
+.sy-screen.pause,.sy-screen.result{background:#05070f88;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .sy-panel{position:relative;width:min(760px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;background:linear-gradient(#232a44,#151a2e);border:3px solid var(--ink);border-radius:20px;padding:14px 16px 16px;box-shadow:0 7px 0 var(--ink),0 0 0 2px #ffffff14 inset;scrollbar-width:thin}
 .sy-panel.wide{width:min(980px,100%)}.sy-panel.small{width:min(460px,100%);text-align:center}
 .sy-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:8px;padding-right:40px}
