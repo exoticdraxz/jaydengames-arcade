@@ -687,10 +687,33 @@ function buildLevel(L) {
 function weaponModel(id) {
   const g = new THREE.Group(), W = WEAPONS[id], L = c => lam(c), B = (w, h, d, m, x = 0, y = 0, z = 0) => box(w, h, d, m, x, y, z, g, false);
   switch (id) {
-    case 'chicken': B(0.16, 0.16, 0.6, L(0x5d4037), 0, 0, 0); B(0.2, 0.22, 0.34, L(0xffd23f), 0, 0.14, -0.3); B(0.06, 0.1, 0.12, L(0xff1744), 0, 0.3, -0.36); B(0.05, 0.05, 0.1, L(0xff9800), 0, 0.16, -0.5); break;
-    case 'plunger': B(0.6, 0.06, 0.06, L(0x8d6e63), 0, 0.05, -0.1); B(0.06, 0.06, 0.8, L(0xa1887f), 0, 0, 0); B(0.22, 0.2, 0.12, L(0xff1744), 0, 0, -0.46); break;
+    case 'chicken': {
+      B(0.16, 0.16, 0.6, L(0x5d4037), 0, 0, 0);
+      const head = mesh(geoSphere(0.14, 8), L(0xffd23f), 0, 0.16, -0.31, g, false);
+      const beak = mesh(geoCone(0.075, 0.14, 5), L(0xff9800), 0, 0.12, -0.48, g, false); beak.rotation.x = -Math.PI / 2;
+      B(0.045, 0.045, 0.035, L(0x111111), -0.09, 0.21, -0.39); B(0.045, 0.045, 0.035, L(0x111111), 0.09, 0.21, -0.39);
+      const wingL = B(0.18, 0.045, 0.22, L(0xffc928), -0.17, 0.05, -0.29), wingR = B(0.18, 0.045, 0.22, L(0xffc928), 0.17, 0.05, -0.29);
+      g.userData.chickenWings = [wingL, wingR]; g.userData.beak = beak; g.userData.chickenHead = head;
+      break;
+    }
+    case 'plunger': {
+      B(0.6, 0.06, 0.06, L(0x8d6e63), 0, 0.05, -0.1);
+      B(0.06, 0.06, 0.8, L(0xa1887f), 0, 0, 0);
+      const band = B(0.035, 0.035, 0.62, L(0xffcdd2), 0, 0.08, -0.2);
+      const cup = mesh(geoSphere(0.14, 8), L(0xff1744), 0, 0, -0.48, g, false); cup.scale.set(1.2, 0.55, 1);
+      g.userData.elasticBand = band; break;
+    }
     case 'gum': B(0.2, 0.2, 0.55, L(0xff7ad9), 0, 0, 0); B(0.28, 0.28, 0.28, L(0xff9ee6), 0, 0.12, 0.05); B(0.1, 0.1, 0.2, L(0xffffff), 0, 0, -0.36); break;
-    case 'taco': B(0.3, 0.3, 0.8, L(0xffa726), 0, 0, 0); B(0.34, 0.12, 0.4, L(0x7cb342), 0, 0.2, 0); B(0.36, 0.36, 0.08, L(0x5d4037), 0, 0, -0.42); break;
+    case 'taco': {
+      B(0.3, 0.3, 0.8, L(0xffa726), 0, 0, 0);
+      B(0.34, 0.12, 0.4, L(0x7cb342), 0, 0.2, 0);
+      B(0.36, 0.36, 0.08, L(0x5d4037), 0, 0, -0.42);
+      B(0.08, 0.07, 0.24, L(0xffe082), -0.11, 0.22, -0.16);
+      B(0.08, 0.07, 0.24, L(0xffe082), 0.12, 0.22, -0.08);
+      mesh(geoSphere(0.055, 6), L(0xf44336), 0, 0.22, -0.28, g, false);
+      mesh(geoSphere(0.05, 6), L(0xfff176), 0.1, 0.24, -0.34, g, false);
+      break;
+    }
     case 'confetti': { const c = mesh(geoCone(0.2, 0.6, 8), L(0x35e7ff), 0, 0, -0.2, g, false); c.rotation.x = -Math.PI / 2; B(0.12, 0.12, 0.3, L(0xff3dbb), 0, 0, 0.18); } break;
     case 'disco': B(0.14, 0.14, 0.6, L(0x7c4dff), 0, 0, 0); mesh(geoSphere(0.16, 8), lam(0xe0e0e0, 0x333333), 0, 0.02, -0.38, g, false); B(0.06, 0.16, 0.06, L(0x212121), 0, -0.12, 0.1); break;
     case 'choco': B(0.2, 0.2, 0.7, L(0x6d4c41), 0, 0, 0); B(0.16, 0.1, 0.4, L(0x9ccc65), 0, 0.14, -0.1); break;
@@ -1555,7 +1578,9 @@ function pollInput(dt) {
     else if (G.run && !G.run.over) {
       if (Math.abs(pad.lx) + Math.abs(pad.ly) > 0) { mx = pad.lx; mz = pad.ly; }
       if (pad.down(PAD.L3)) I.sprint = true;
-      const ps = zoom ? 0.5 : 1; P.yaw -= pad.rx * 2.8 * s.sens * dt * ps; P.pitch = clamp(P.pitch - pad.ry * 2.0 * s.sens * dt * inv * ps, -1.2, 1.1);
+      const ps = zoom ? 0.5 : 1, curve = v => Math.sign(v) * Math.pow(Math.abs(v), 1.65);
+      G.aimX = lerp(G.aimX || 0, curve(pad.rx), Math.min(1, dt * 14)); G.aimY = lerp(G.aimY || 0, curve(pad.ry), Math.min(1, dt * 14));
+      P.yaw -= G.aimX * 2.8 * s.sens * dt * ps; P.pitch = clamp(P.pitch - G.aimY * 2.0 * s.sens * dt * inv * ps, -1.2, 1.1);
       if (pad.rt > 0.35) fireNow = true; if (pad.lt > 0.35) zoom = true;
       if (pad.pressed(PAD.A)) jump(); if (pad.pressed(PAD.B)) toggleCrouch();
       if (pad.pressed(PAD.X)) interact(); I.padAct = pad.down(PAD.X);
@@ -1591,10 +1616,22 @@ function updateCamera(dt) {
     const dist = zoom ? 1.9 : 3.6, back = Math.cos(P.pitch) * dist, up = -Math.sin(P.pitch) * dist;
     const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw), sh = 0.55;
     const bx = P.x + rx * sh, bz = P.z + rz * sh, len = Math.hypot(fx, fz);
-    const hit = castRay(bx, bz, fx / len, fz / len, back + 0.4), d = Math.max(0.35, Math.min(back, hit - 0.35));
+    const hit = castRay(bx, bz, fx / len, fz / len, back + 0.4), desired = Math.max(0.35, Math.min(back, hit - 0.35));
+    // Pull inward immediately when an obstacle is close; ease outward to prevent camera jitter.
+    G.camDist = !Number.isFinite(G.camDist) || desired < G.camDist ? desired : lerp(G.camDist, desired, Math.min(1, dt * 8));
+    const d = Math.min(desired, G.camDist);
     cam.position.set(bx + fx * d + sx, Math.max(0.4, eye + 0.25 + up * (d / back)), bz + fz * d + sz); cam.rotation.set(P.pitch, P.yaw, 0, 'YXZ');
   }
-  G.vm.visible = first && !P.hidden; if (G.vmW) { G.recoil = Math.max(0, (G.recoil || 0) - dt * 6); const bob = Math.sin(G.clock * 9) * 0.015 * P.moveAmt; G.vmW.position.set(0.32, -0.3 + bob - (zoom ? -0.06 : 0), -0.55 + G.recoil * 0.08); G.vmW.rotation.x = G.recoil * 0.25; G.vmW.position.x = zoom ? 0.12 : 0.32; }
+  G.vm.visible = first && !P.hidden;
+  if (G.vmW) {
+    G.recoil = Math.max(0, (G.recoil || 0) - dt * 6);
+    const bob = Math.sin(G.clock * 9) * 0.018 * P.moveAmt, sway = Math.sin(G.clock * 4.5) * 0.025 * P.moveAmt;
+    G.vmW.position.set((zoom ? 0.12 : 0.32) + sway, -0.3 + bob - (zoom ? -0.06 : 0), -0.55 + G.recoil * 0.08);
+    G.vmW.rotation.x = G.recoil * 0.25; G.vmW.rotation.y = sway * 0.7;
+    if (G.vmW.userData.chickenWings) { const flap = Math.sin(G.clock * 10) * 0.12 + G.recoil * 0.18; G.vmW.userData.chickenWings[0].rotation.z = flap; G.vmW.userData.chickenWings[1].rotation.z = -flap; }
+    if (G.vmW.userData.beak) G.vmW.userData.beak.rotation.x = -Math.PI / 2 - G.recoil * 0.28;
+    if (G.vmW.userData.elasticBand) G.vmW.userData.elasticBand.scale.x = 1 + G.recoil * 0.3;
+  }
   if (G.sunTarget) { G.sun.position.set(P.x + 12, 24, P.z + 8); G.sun.target.position.set(P.x, 0, P.z); }
 }
 
