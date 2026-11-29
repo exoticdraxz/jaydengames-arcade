@@ -699,7 +699,8 @@ function updateZombies(dt) {
       if (z.kind === 'rizzler' && z.abil <= 0) { z.abil = 7; for (let i = 0; i < 3; i++) spawnZombie(pick(['walker', 'sprinter']), z.x + rand(-2, 2), z.z + rand(-2, 2)); popup('MINIONS!', z.x, 7, z.z, '#ffd23f'); G.sound.play('groan'); }
       if ((z.kind === 'acidking' || z.kind === 'telelord') && z.abil <= 0) { z.abil = z.kind === 'acidking' ? 3.2 : 2.6; const target = P.dead ? stash() : { x: P.x, z: P.z }; if (target) { const dir = new THREE.Vector3(target.x - z.x, 1 - 5.5, target.z - z.z).normalize(); spawnProj('orb', new THREE.Vector3(z.x, 5.5, z.z), dir.multiplyScalar(z.kind === 'telelord' ? 19 : 14), z.kind === 'telelord' ? 78 : 54, 'boss'); G.sound.play('zap'); } }
       if (z.kind === 'riotking' && z.abil <= 0) { z.abil = 8; for (let i = 0; i < 2; i++) spawnZombie('riot', z.x + rand(-3, 3), z.z + rand(-3, 3)); popup('RIOT BACKUP!', z.x, 8, z.z, '#ffd23f'); G.sound.play('groan'); }
-      if (z.kind === 'telelord' && z.abil < 1.5 && !z.teleported) { z.teleported = true; const a = Math.random() * Math.PI * 2; z.x += Math.cos(a) * 7; z.z += Math.sin(a) * 7; z.c.root.position.set(z.x, 0, z.z); burst(z.x, 1, z.z, 0x35e7ff, 18); }
+      z.teleT = (z.teleT === undefined ? 4 : z.teleT) - dt;
+      if (z.kind === 'telelord' && z.teleT <= 0) { z.teleT = 7; const a = Math.random() * Math.PI * 2; z.x = P.x + Math.cos(a) * 8; z.z = P.z + Math.sin(a) * 8; z.c.root.position.set(z.x, 0, z.z); burst(z.x, 1, z.z, 0x35e7ff, 18); G.sound.play('zap'); }
       if (z.kind === 'omega' && z.abil <= 0) {
         z.abil = 2.6; let best = null, bd = 22 * 22;
         for (const s of G.structs) if (s.type !== 'wall' && s.type !== 'spike') { const d = dist2(z.x, z.z, s.x, s.z); if (d < bd) { bd = d; best = s; } }
