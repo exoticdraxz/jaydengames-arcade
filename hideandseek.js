@@ -139,6 +139,10 @@ function mount(area){
     if(G.c.modifier==='meme'){const burger=new T.Mesh(new T.SphereGeometry(.42,12,10),mat(0xe0a64a));burger.scale.set(1,.62,1);burger.position.y=2.35;g.add(burger);const cone=new T.Mesh(new T.ConeGeometry(.25,.55,8),mat(0xff7b22));cone.position.set(.35,2.6,0);g.add(cone)}
     scene.add(g);return{name,team,group:g,cart,body,legs,arms,leftLeg:l1,rightLeg:l2,leftArm:a1,rightArm:a2,alive:true,player,speed:rand(2.1,2.8),vx:0,vz:0,vy:0,grounded:true,think:rand(.5,2),stun:0,prop:null,walkPhase:rand(0,6.28),hideSpot:null}
   }
+  // Extra Source sandbox set dressing: recognizable loose props around the courtyard.
+  sourceProp('crate',-18,-18);sourceProp('crate',-15,-18);
+  sourceProp('drum',18,-18);sourceProp('vending',18,16);
+  sourceProp('toilet',-12,-3.2);sourceProp('drum',3,19);
   G.role=c.role==='random'?(Math.random()<.5?'hider':'seeker'):c.role;G.firstPerson=G.role==='seeker';$('[data-camera-toggle]').textContent=G.firstPerson?'[V] 1ST PERSON':'[V] 3RD PERSON';G.player=actor('YOU',G.role,true);G.player.group.position.set(0,0,0);G.player.characterMesh=G.player.group;G.player.group.traverse(o=>{if(o.isMesh)o.castShadow=true});
   for(let i=0;i<c.hiders+c.seekers;i++){const team=i<c.hiders?'hider':'seeker',b=actor(team+' '+(i+1),team);b.group.position.set(rand(-18,18),0,rand(-18,18));G.bots.push(b);(team==='hider'?G.hiders:G.seekers).push(b)}
   (G.role==='hider'?G.hiders:G.seekers).push(G.player);
