@@ -114,29 +114,35 @@ function mount(area){
   function sourceProp(kind,x,z){const g=new T.Group(),wood=m.wood,metal=m.metal,white=m.white;const add=(geo,mat,px,py,pz,sx=1,sy=1,sz=1)=>{const o=new T.Mesh(geo,mat);o.position.set(px,py,pz);o.scale.set(sx,sy,sz);o.castShadow=o.receiveShadow=true;g.add(o);return o};if(kind==='crate'){add(new T.BoxGeometry(1.15,1.05,1.05),wood,0,.55,0);for(const y of [.08,1.02])add(new T.BoxGeometry(1.25,.12,1.15),mat(0x684329),0,y,0);for(const x of [-.53,.53])add(new T.BoxGeometry(.12,1.05,1.12),mat(0x684329),x,.55,0);const brace=add(new T.BoxGeometry(1.45,.12,.12),mat(0x71482d),0,.55,.57);brace.rotation.z=.62;const brace2=brace.clone();brace2.rotation.z=-.62;g.add(brace2)}else if(kind==='drum'){add(new T.CylinderGeometry(.48,.48,1.25,16),mat(0x285e91),0,.65,0);for(let y=.18;y<1.2;y+=.25)add(new T.TorusGeometry(.49,.045,6,16),metal,0,y,0).rotation.x=Math.PI/2;add(new T.CylinderGeometry(.16,.16,.04,12),metal,0,1.3,0)}else if(kind==='toilet'){add(new T.BoxGeometry(.58,.62,.48),white,0,.32,-.18);add(new T.CylinderGeometry(.34,.4,.32,16),white,0,.2,.2);add(new T.TorusGeometry(.31,.055,8,16),mat(0x303941),0,.38,.2);add(new T.BoxGeometry(.52,.62,.2),white,0,.82,-.35)}else if(kind==='vending'){add(new T.BoxGeometry(.9,1.9,.62),mat(0x1d5d91),0,.95,0);add(new T.BoxGeometry(.62,.85,.035),new T.MeshBasicMaterial({color:0x67d9ff}),0,1.25,.33);add(new T.BoxGeometry(.62,.12,.04),metal,0,.35,.34);add(new T.BoxGeometry(.72,.08,.04),mat(0xe8e4d4),0,1.93,.34)}g.position.set(x,0,z);scene.add(g);G.props.push(g);G.movables.push(g);g.userData.prop=kind==='crate'?PROPS[0]:kind==='drum'?['Oil Drum','🛢️',0x285e91]:kind==='toilet'?PROPS[5]:['Vending Machine','🥤',0x1d5d91];return g}
   function makeCart(team){const g=new T.Group(),wire=new T.MeshStandardMaterial({color:0xaab6bf,metalness:.85,roughness:.28}),plastic=new T.MeshStandardMaterial({color:team==='seeker'?0xd94b54:0x2879c5}),dark=new T.MeshStandardMaterial({color:0x20262c});const bar=(a,b,r=.018)=>{const d=new T.Vector3().subVectors(b,a),o=new T.Mesh(new T.CylinderGeometry(r,r,d.length(),6),wire);o.position.copy(a).add(b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());g.add(o)};for(let x of [-.5,.5]){bar(new T.Vector3(x,.35,-.62),new T.Vector3(x,1.05,-.62));bar(new T.Vector3(x,1.05,-.62),new T.Vector3(x,1.05,.45));bar(new T.Vector3(x,.35,-.62),new T.Vector3(x,.35,.45));for(let y=.45;y<1;y+=.12)bar(new T.Vector3(x,y,-.62),new T.Vector3(x,y,.45),.012)}for(let z=-.62;z<=.45;z+=.12)bar(new T.Vector3(-.5,1.05,z),new T.Vector3(.5,1.05,z),.012);const handle=new T.Mesh(new T.CylinderGeometry(.07,.07,1.12,8),plastic);handle.rotation.z=Math.PI/2;handle.position.set(0,1.1,-.72);g.add(handle);const rack=new T.Mesh(new T.BoxGeometry(.78,.045,.7),wire);rack.position.set(0,.17,-.05);g.add(rack);g.userData.wheels=[];for(let x of [-.52,.52])for(let z of [-.5,.35]){const w=new T.Mesh(new T.TorusGeometry(.105,.035,6,12),dark);w.rotation.y=Math.PI/2;w.position.set(x,.12,z);g.add(w);g.userData.wheels.push(w)}return g}
   function actor(name,team,player=false){
-    const g=new T.Group(),teamMat=team==='seeker'?m.seeker:m.hider,body=new T.Mesh(geo,teamMat),head=new T.Mesh(geo,m.skin),legs=new T.Group(),arms=new T.Group(),limbMat=mat(0x24303a),pants=mat(team==='seeker'?0x343b43:0x263d59),shoes=mat(0x171c20),trim=mat(team==='seeker'?0xe8a2a2:0x9bc9ed);
-    body.scale.set(.72,1,.42);body.position.y=1.15;body.material=teamMat;
-    // Classic Source-style civilian silhouette: jacket, jeans, boots, neck and face.
-    head.scale.set(.46,.46,.46);head.position.y=1.92;
-    const neck=new T.Mesh(new T.CylinderGeometry(.13,.15,.18,8),m.skin);neck.position.y=1.69;
-    const collar=new T.Mesh(new T.BoxGeometry(.42,.12,.45),trim);collar.position.set(0,1.56,0);
-    const belt=new T.Mesh(new T.BoxGeometry(.73,.09,.44),mat(0x25292b));belt.position.set(0,.83,0);
-    const pocket=new T.Mesh(new T.BoxGeometry(.2,.24,.025),trim);pocket.position.set(-.18,1.35,.216);
-    const hair=new T.Mesh(new T.BoxGeometry(.48,.13,.48),mat(0x302a27));hair.position.set(0,.2,-.015);head.add(hair);
-    const eyeMat=new T.MeshBasicMaterial({color:0x20252a}),eye1=new T.Mesh(new T.SphereGeometry(.035,6,6),eyeMat),eye2=eye1.clone();eye1.position.set(-.105,.015,.235);eye2.position.set(.105,.015,.235);head.add(eye1,eye2);
-    const mouth=new T.Mesh(new T.BoxGeometry(.12,.025,.018),mat(0x754b43));mouth.position.set(0,-.12,.236);head.add(mouth);
-    const l1=new T.Mesh(geo,pants),l2=new T.Mesh(geo,pants),a1=new T.Mesh(geo,teamMat),a2=new T.Mesh(geo,teamMat);
-    l1.scale.set(.27,.72,.3);l2.scale.set(.27,.72,.3);l1.position.set(-.2,.35,0);l2.position.set(.2,.35,0);
-    a1.scale.set(.23,.78,.25);a2.scale.set(.23,.78,.25);a1.position.set(-.5,1.2,0);a2.position.set(.5,1.2,0);
-    const cuff1=new T.Mesh(new T.BoxGeometry(.24,.16,.27),trim),cuff2=cuff1.clone();cuff1.position.set(-.5,.84,0);cuff2.position.set(.5,.84,0);arms.add(a1,a2,cuff1,cuff2);
-    const boot1=new T.Mesh(new T.BoxGeometry(.3,.17,.43),shoes),boot2=boot1.clone();boot1.position.set(-.2,-.015,.075);boot2.position.set(.2,-.015,.075);legs.add(l1,l2,boot1,boot2);
-    g.add(body,head,neck,collar,belt,pocket,legs,arms);
-    let cart=null;if(G.c.modifier==='cart'){cart=makeCart(team);g.add(cart);body.position.y=.98;head.position.y=1.55;neck.position.y=1.34;collar.position.y=1.39;belt.position.y=.72;pocket.position.y=1.18;legs.position.y=-.12;arms.position.y=-.1}
+    const g=new T.Group(),teamMat=team==='seeker'?m.seeker:m.hider,body=new T.Mesh(new T.CylinderGeometry(.34,.43,.92,10),teamMat),head=new T.Mesh(new T.SphereGeometry(.32,12,10),m.skin),legs=new T.Group(),arms=new T.Group(),pants=mat(team==='seeker'?0x343b43:0x263d59),shoes=mat(0x171c20),trim=mat(team==='seeker'?0xe8a2a2:0x9bc9ed),darkHair=mat(0x302a27);
+    // Rounded, low-poly Source-citizen silhouette: jacket, neck, face, sleeves and shoes.
+    body.position.y=1.2;
+    head.position.y=1.98;
+    const neck=new T.Mesh(new T.CylinderGeometry(.12,.15,.2,9),m.skin);neck.position.y=1.66;
+    const collar=new T.Mesh(new T.TorusGeometry(.245,.055,6,12),trim);collar.rotation.x=Math.PI/2;collar.position.set(0,1.62,0);
+    const belt=new T.Mesh(new T.CylinderGeometry(.36,.36,.09,10),mat(0x25292b));belt.position.y=.78;
+    const zipper=new T.Mesh(new T.BoxGeometry(.035,.62,.018),mat(0x252a2d));zipper.position.set(0,1.22,.354);
+    const pocket1=new T.Mesh(new T.BoxGeometry(.18,.2,.035),trim),pocket2=pocket1.clone();pocket1.position.set(-.2,1.36,.31);pocket2.position.set(.2,1.36,.31);
+    const hair=new T.Mesh(new T.SphereGeometry(.33,12,8,0,Math.PI*2,0,Math.PI/2),darkHair);hair.position.set(0,2.045,-.005);head.add(hair);
+    const eyeWhite=new T.MeshStandardMaterial({color:0xf4f0e7,roughness:.55}),eyeMat=new T.MeshBasicMaterial({color:0x20252a});
+    for(const x of [-.105,.105]){const eye=new T.Mesh(new T.SphereGeometry(.052,8,6),eyeWhite);eye.position.set(x,.035,.282);head.add(eye);const pupil=new T.Mesh(new T.SphereGeometry(.024,7,6),eyeMat);pupil.position.set(x,.035,.326);head.add(pupil);const brow=new T.Mesh(new T.BoxGeometry(.105,.025,.035),darkHair);brow.position.set(x,.112,.278);head.add(brow)}
+    const nose=new T.Mesh(new T.SphereGeometry(.047,7,6),m.skin);nose.scale.set(.8,1,1.1);nose.position.set(0,-.035,.315);head.add(nose);
+    const mouth=new T.Mesh(new T.BoxGeometry(.105,.018,.018),mat(0x754b43));mouth.position.set(0,-.135,.285);head.add(mouth);
+    for(const x of [-.32,.32]){const ear=new T.Mesh(new T.SphereGeometry(.075,7,6),m.skin);ear.scale.set(.6,1,1);ear.position.set(x,-.005,0);head.add(ear)}
+    const makeLimb=(x,material,isArm)=>{const pivot=new T.Group();pivot.position.set(x,isArm?1.5:.76,0);const length=isArm?.72:.72;const limb=new T.Mesh(new T.CylinderGeometry(isArm?.125:.14,isArm?.17:.19,length,8),material);limb.position.y=-length/2;pivot.add(limb);if(isArm){const cuff=new T.Mesh(new T.TorusGeometry(.135,.035,5,10),trim);cuff.rotation.x=Math.PI/2;cuff.position.y=-.67;pivot.add(cuff);const hand=new T.Mesh(new T.SphereGeometry(.13,8,6),m.skin);hand.position.set(0,-.79,.015);pivot.add(hand)}else{const boot=new T.Mesh(new T.BoxGeometry(.3,.18,.43),shoes);boot.position.set(0,-.76,.075);pivot.add(boot)}return pivot};
+    const l1=makeLimb(-.2,pants,false),l2=makeLimb(.2,pants,false),a1=makeLimb(-.48,teamMat,true),a2=makeLimb(.48,teamMat,true);
+    arms.add(a1,a2);legs.add(l1,l2);
+    g.add(body,head,neck,collar,belt,zipper,pocket1,pocket2,legs,arms);
+    let cart=null;if(G.c.modifier==='cart'){cart=makeCart(team);g.add(cart);body.position.y=.98;head.position.y=1.55;neck.position.y=1.34;collar.position.y=1.39;belt.position.y=.72;zipper.position.y=1.0;pocket1.position.y=1.18;pocket2.position.y=1.18;legs.position.y=-.12;arms.position.y=-.1}
     if(G.c.modifier==='tiny')g.scale.setScalar(.35);
-    if(G.c.modifier==='bighead')head.scale.set(.46*2.8,.46*2.8,.46*2.8);
+    if(G.c.modifier==='bighead')head.scale.set(1.0*2.8,1.0*2.8,1.0*2.8);
     if(G.c.modifier==='meme'){const burger=new T.Mesh(new T.SphereGeometry(.42,12,10),mat(0xe0a64a));burger.scale.set(1,.62,1);burger.position.y=2.35;g.add(burger);const cone=new T.Mesh(new T.ConeGeometry(.25,.55,8),mat(0xff7b22));cone.position.set(.35,2.6,0);g.add(cone)}
     scene.add(g);return{name,team,group:g,cart,body,legs,arms,leftLeg:l1,rightLeg:l2,leftArm:a1,rightArm:a2,alive:true,player,speed:rand(2.1,2.8),vx:0,vz:0,vy:0,grounded:true,think:rand(.5,2),stun:0,prop:null,walkPhase:rand(0,6.28),hideSpot:null}
   }
+  // Extra Source sandbox set dressing: recognizable loose props around the courtyard.
+  sourceProp('crate',-18,-18);sourceProp('crate',-15,-18);
+  sourceProp('drum',18,-18);sourceProp('vending',18,16);
+  sourceProp('toilet',-12,-3.2);sourceProp('drum',3,19);
   G.role=c.role==='random'?(Math.random()<.5?'hider':'seeker'):c.role;G.firstPerson=G.role==='seeker';$('[data-camera-toggle]').textContent=G.firstPerson?'[V] 1ST PERSON':'[V] 3RD PERSON';G.player=actor('YOU',G.role,true);G.player.group.position.set(0,0,0);G.player.characterMesh=G.player.group;G.player.group.traverse(o=>{if(o.isMesh)o.castShadow=true});
   for(let i=0;i<c.hiders+c.seekers;i++){const team=i<c.hiders?'hider':'seeker',b=actor(team+' '+(i+1),team);b.group.position.set(rand(-18,18),0,rand(-18,18));G.bots.push(b);(team==='hider'?G.hiders:G.seekers).push(b)}
   (G.role==='hider'?G.hiders:G.seekers).push(G.player);
