@@ -58,3 +58,5 @@
 .hs-spawnmenu button{padding:12px 8px;background:linear-gradient(#3b566a,#263a4b);border:1px solid #7f9aab;border-radius:3px;color:#fff;font-weight:900;cursor:pointer}
 .hs-spawnmenu button:hover{background:linear-gradient(#557b94,#34546b)}
 .hs-spawnmenu .hs-spawn-close{margin-top:10px;width:100%;background:#1c2730}
+
+.hs-settings label:has([data-modifier]){grid-column:1/-1}
